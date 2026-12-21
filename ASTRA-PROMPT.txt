@@ -1,0 +1,5 @@
+Act as my lead developer for Iron Renaissance — Age of Invention. I am the creative director. Read START-HERE.md, AGENTS.md, the entire Iron-Renaissance-Design.md including its historical archive, DECISIONS.md, PROGRESS.md and ASSETS.md. Inspect the artwork and run prototype/Iron-Renaissance.html. Follow the current decisions when the archive conflicts.
+
+First session: prepare the private local development environment only. Inspect installed tools and existing files. Initialize local Git if needed and create a separate game/ workspace using TypeScript, Vite and PixiJS. Use free dependencies, pin their versions in a lockfile and set up Playwright smoke tests. Verify the existing menu, both mode previews, saved setup and Continue. Test that a minimal empty rendering canvas loads at 1366×768. Check whether Blender is available for scripted rendering. Keep original files intact. Do not upload, deploy, add remotes, use paid APIs or begin gameplay yet.
+
+Update the trackers with actual results, exact local run commands, missing tools and the next milestone. Report what passed and what remains untested. Stop after setup and verification.
