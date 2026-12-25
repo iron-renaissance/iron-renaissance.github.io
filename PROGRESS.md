@@ -107,3 +107,5 @@ $BL -b --factory-startup -P pack.py           # Writes game/public/art
 - Every measurement comes from a very busy Mac, not a school Chromebook.
 - December 25: the owner's painted faces, icons, story map and mission 1 painting are in the game. Swimming has its own pictures (front crawl, treading water), seen by day and night in the running game.
 - December 25: combined with the public version (mouse controls, Zahran's palace, website). GitHub serves the repository as it is, so the website copy must be rebuilt with `node ../tools/web/build.mjs` before a push.
+- December 25: Story Mode with mission 1 is online. Rule and story checks pass. Browser failures seen that day came from an overloaded Mac (30 s limits, a 12 s smoke cloud looked for after a slow screenshot); each passed when repeated.
+- If git hangs: iCloud has moved files of `.git` off the Mac. `find .git -flags +dataless -type f`, then read them with `cat`.

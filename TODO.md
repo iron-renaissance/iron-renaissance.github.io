@@ -43,7 +43,7 @@ Signs: `[x]` done and checked, `[~]` started, `[ ]` not started.
 - [x] D2. King Hunt: catch the King, walk him home, he can be won back. Seen from start to finish in the game, 8 rule checks, 2 simulated battles
 - [x] D2b. XP for the enemy King (owner, December 24): killed 100, surrounded 200, brought home 400. Shown at the end and on the Profile page. Seen in the game, 11 rule checks
 - [x] D3. Castle Siege: walled castle, attack or defend, 20 minutes. Seen in the game, 6 rule checks on 7 maps, 4 complete test sieges: careful play wins on Normal, careless play loses, Hard is hard
-- [ ] D4. Story Mode, missions 1 and 2 first (story/README.md). Mission 1 is built on branch `story-mode` and tested by script; not yet played by hand. Mission 2 is next
+- [~] D4. Story Mode, missions 1 and 2 first (story/README.md). Mission 1 is online since December 25: story map, start and swimming seen on the live page; not yet played by hand from start to end. All pictures for missions 1 to 8 are in `art/incoming/story/`. Mission 2 is being built
 - [ ] D5. Story missions 3 to 8
 - [ ] D6. Daily challenge
 - [ ] D7. Medals
@@ -68,5 +68,5 @@ King of the Hill, The Great Work, Sandbox (the admin panel covers it), Inventor'
 
 ## Play link
 - [x] GitHub website (owner chose to keep it public): https://iron-renaissance.github.io/ . The owner's account made the repository public on December 24, 2026. After changes: rebuild with tools/web/build.mjs, commit, push
-- [ ] One clean link, https://iron-renaissance.github.io : owner makes the free GitHub organization `iron-renaissance`, then move the repository into it and test the live page
+- [x] One clean link, https://iron-renaissance.github.io : live page tested on December 25
 - [x] Scroll zooms, hold left or right and drag moves the view, Shift + drag draws the selection box (Settings can swap it back)

@@ -143,3 +143,6 @@ The owner chose to keep the GitHub repository and its website public: https://ir
 
 ## Mouse controls (December 24, 2026)
 Owner's request: hold the left or right button and drag to move the view, scroll to zoom. A right click without dragging is still an order, given when the button is let go. The selection box is Shift + drag. Settings: 'Left drag selects soldiers' and 'Two fingers move the map' bring the old behaviour back; both are off at first.
+
+## Publishing (December 25, 2026)
+Owner: finished work that passed its tests goes to the public GitHub repository without asking again, the later missions' pictures included.
