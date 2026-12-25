@@ -150,3 +150,6 @@ Owner's request: hold the left or right button and drag to move the view, scroll
 
 ## Publishing (December 25, 2026)
 Owner: finished work that passed its tests goes to the public GitHub repository without asking again, the later missions' pictures included.
+
+## Rival armies that find nobody (December 25, 2026)
+**Chosen while building, open to change:** an army that reaches a guessed place and finds nobody goes on to the nearest building its King knows of, or searches unseen land. Fewer than four stragglers walk home. Beginner is unchanged. This makes the rival a little more active from Easy up.

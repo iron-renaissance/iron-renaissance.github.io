@@ -6,15 +6,15 @@ The one list for everything still to do. Read it before starting work, and updat
 Signs: `[x]` done and checked, `[~]` started, `[ ]` not started.
 
 ## A. Unfinished from before (first)
-- [~] A1. River crossings look like real shallow water (Long Water and King's Island done and seen in the game, Four Rivers comes last)
-- [~] A2. 15 new maps drawn, each one played and looked at: Four Rivers (old crossings), Long Water, King's Island, Twin Isles, Harbour Bay, Three Roads, Green Plains, The Narrows, Hundred Ponds, Giant's Ring, Old Forest, Winding River, Giant's Teeth, Great Lake, The Fjords
-- [~] A3. All 68 browser tests at both screen sizes. Found: "King's Island" could not be chosen (fixed, test again). Three old-page tests need `prototype/` beside the test copy
+- [x] A1. River crossings look like real shallow water: ragged sandbanks, stones on the bed, drifting light. Seen in the game on Twin Isles, Four Rivers and Winding River
+- [x] A2. 15 new maps drawn. The last 13 were each loaded and looked at in the game at laptop size (own town, one telling place), checked for fairness (`tools/maps/check.mjs`) and played for 16 minutes by script on December 25. Not played by hand
+- [x] A3. All 106 browser tests pass (53 at 1366x768, 53 at 1920x1080), December 25, evening
 - [ ] A4. Better boats, wagons and machines (half drawn; needs review and 2x size)
 - [ ] A5. Sharper people and buildings when zoomed in
 - [ ] A6. Blurry rock on hills
 - [ ] A7. Ruins and animals checked up close
-- [ ] A8. Red versions of hospital, academy, flying machine building and ballista tower (enemies show the blue ones)
-- [ ] A9. Map list on the New Game page looked at with every picture, both sizes
+- [x] A8. Red versions of hospital, academy, glider tower and ballista tower: seen beside the blue ones in the game
+- [x] A9. Map list on the New Game page: all 21 maps show a picture; seen at 1366x768 and 1920x1080
 - [ ] A10. Speed measured again on a quiet Mac, also the short stalls seen in simulated matches
 - [ ] A11. Score all 200 parts of REVIEW.md again; redo everything under 9.3
 - [ ] A12. Full report with pictures: what was fixed, why, how, what is fine now, what was not checked
@@ -70,4 +70,4 @@ King of the Hill, The Great Work, Sandbox (the admin panel covers it), Inventor'
 - [x] GitHub website (owner chose to keep it public): https://iron-renaissance.github.io/ . The owner's account made the repository public on December 24, 2026. After changes: rebuild with tools/web/build.mjs, commit, push
 - [x] One clean link, https://iron-renaissance.github.io : live page tested on December 25
 - [x] Scroll zooms; drag draws the selection box (Shift adds more); double-click, hold and drag moves the view, as does the right button
-- [ ] Repeat the desktop test "build list" on a quiet Mac: it ran out of time twice while the Mac was overloaded
+- [x] The desktop test "build list" passes on a quieter Mac (December 25, evening)
