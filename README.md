@@ -3,7 +3,7 @@
 A real-time strategy game that runs in the browser.
 
 ## Play
-Open https://rb1-com.github.io/iron-renaissance.github.io/ on a computer with a mouse or trackpad and a keyboard.
+Open https://iron-renaissance.github.io/ on a computer with a mouse or trackpad and a keyboard.
 
 ## Run your own copy
 1. Install [Node.js](https://nodejs.org) (version 22 or newer).

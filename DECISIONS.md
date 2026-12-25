@@ -128,3 +128,6 @@
 ## Old forts, December 24, night
 **Confirmed by the owner:** fortresses that can be occupied; they are yours only with people inside; if those die or the enemy captures it, it becomes theirs; loot nearby such as coins, turned-over caravans and wagons.
 **Chosen while building, open to change:** a switch called Old forts; one or two pairs, each pair equally far from both towns; room for 12; walls cannot be broken, but every hit wounds somebody inside; wagon 100 wood and 50 gold, caravan 100 food and 100 gold, chest 150 gold.
+
+## Public on GitHub (December 24, 2026)
+The owner chose to keep the GitHub repository and its website public: https://iron-renaissance.github.io/ . This replaces the earlier "keep source private" rule for this repository only. Never upload secrets, the art backup folder or vault notes. Ask before publishing anywhere else.

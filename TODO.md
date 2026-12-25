@@ -67,4 +67,5 @@ King of the Hill, The Great Work, Sandbox (the admin panel covers it), Inventor'
 - [x] Loading: a battle that loses its pictures (laptop asleep) asks again instead of freezing at 79%. Tested with 4 pictures that never came: loaded in 27 s
 
 ## Play link
-- [~] GitHub website: https://rb1-com.github.io/iron-renaissance.github.io/ . The owner's account made the repository public on December 24, 2026. After changes: rebuild with tools/web/build.mjs, commit, push
+- [x] GitHub website (owner chose to keep it public): https://iron-renaissance.github.io/ . The owner's account made the repository public on December 24, 2026. After changes: rebuild with tools/web/build.mjs, commit, push
+- [ ] One clean link, https://iron-renaissance.github.io : owner makes the free GitHub organization `iron-renaissance`, then move the repository into it and test the live page
