@@ -36,7 +36,7 @@ float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(
 float fb(vec2 p){ return vn(p)*.55+vn(p*2.13+3.7)*.29+vn(p*4.31+9.1)*.16; }`
 /** Sea, lakes and rivers. The picture underneath shows the dry bed; depth decides how much of it can still be seen. */
 const WATER = `#version 300 es
-precision highp float; in vec2 vUV; in vec2 vP; out vec4 o; uniform sampler2D uMask; uniform float uTime; uniform vec3 uDeep; uniform vec3 uShoal; uniform vec4 uDeck;
+precision highp float; in vec2 vUV; in vec2 vP; out vec4 o; uniform sampler2D uMask; uniform float uTime; uniform vec3 uDeep; uniform vec3 uShoal; uniform vec4 uDeck[2];
 ${NOISE}
 // Wind waves: many small trains from slightly different quarters, sharp at the crest and flat in the trough. Returns height and slope.
 vec3 waves(vec2 p,float t){ float w=1.0,f=.62,sp=1.05,sum=0.0,h=0.0,ang=.55; vec2 g=vec2(0.0),q=p;
@@ -47,7 +47,8 @@ void main(){
   vec2 wob=vec2(vn(g*.7+t*.30)-.5,vn(g*.7+17.0-t*.27)-.5)*.0010; vec4 m=texture(uMask,vUV+wob); float d=m.g*3.5-.5, far=m.r*24.0-6.0;
   if(d<=-.06) discard;
   // the planks of a bridge stay dry; its rail and the boats under it show through the water
-  float over=step(uDeck.x,vUV.x)*step(vUV.x,uDeck.z), high=uDeck.w-uDeck.y; if(over>.5&&vUV.y>uDeck.y&&vUV.y<uDeck.w) discard; float near=over*max(smoothstep(uDeck.y-high*.42,uDeck.y-high*.30,vUV.y)*step(vUV.y,uDeck.y),step(uDeck.w,vUV.y)*(1.0-smoothstep(uDeck.w+high*.55,uDeck.w+high*1.0,vUV.y)));
+  float near=0.0; for(int i=0;i<2;i++){ vec4 k=uDeck[i]; float over=step(k.x,vUV.x)*step(vUV.x,k.z), high=k.w-k.y; if(over>.5&&vUV.y>k.y&&vUV.y<k.w) discard;
+    near=max(near,over*max(smoothstep(k.y-high*.42,k.y-high*.30,vUV.y)*step(vUV.y,k.y),step(k.w,vUV.y)*(1.0-smoothstep(k.w+high*.55,k.w+high*1.0,vUV.y)))); }
   float open=smoothstep(1.0,15.0,far), calm=.45+.55*open, gust=fb(g*.030+vec2(t*.010,-t*.006)); vec2 drift=vec2(fb(g*.09)-.5,fb(g*.09+31.0)-.5)*5.0;
   vec3 wv=waves(g+drift,t); vec2 sl=wv.yz*calm*(.55+.75*gust); vec3 n=normalize(vec3(-sl.x*.62,-sl.y*.62,1.0)), V=vec3(0.0,.766,.643);
   // light lost with depth: red goes first, so shallows turn green before the deep turns blue
@@ -63,17 +64,17 @@ void main(){
 }`
 const TINT: Record<string, [number[], number[]]> = { green: [[.068, .225, .330], [.250, .450, .430]], spring: [[.066, .235, .350], [.250, .460, .445]], coast: [[.052, .222, .365], [.235, .475, .470]], high: [[.068, .220, .350], [.240, .430, .460]] }
 const quad = (w: number, h: number) => new Geometry({ attributes: { aPosition: [-w / 2, -h / 2, w / 2, -h / 2, w / 2, h / 2, -w / 2, h / 2], aUV: [0, 0, 1, 0, 1, 1, 0, 1] }, indexBuffer: [0, 1, 2, 0, 2, 3] })
-/** The planks of the bridge that runs across the map, as a box in the picture. A bridge is a thin strip of ground with water on both sides. */
+/** The planks of the bridges that run across the map, two at most, each as a box in the picture. A bridge is a thin strip of ground with water on both sides. */
 export const deck = (m: { grid: string[]; w: number; d: number }) => {
-  const at = (u: number, v: number) => m.grid[Math.floor((u + v) * Math.SQRT1_2 + N / 2)]?.[Math.floor((u - v) * Math.SQRT1_2 + N / 2)]; let a = 1e9, b = -1e9, lo = 1e9, hi = -1e9
-  for (let v = -m.d / 2; v < m.d / 2; v++) { let run = 0; for (let u = -m.w / 2; u <= m.w / 2; u++) if (at(u, v) === '.' && at(u, v - 5) === 'w' && at(u, v + 5) === 'w') { if (++run > 8) { a = Math.min(a, u - run); b = Math.max(b, u); lo = Math.min(lo, v); hi = Math.max(hi, v) } } else run = 0 }
-  return new Float32Array(b < a ? [2, 2, 2, 2] : [(a - 14) / m.w + .5, .5 - (hi + .65) / m.d, (b + 14) / m.w + .5, .5 - (lo + .1) / m.d])
+  const at = (u: number, v: number) => m.grid[Math.floor((u + v) * Math.SQRT1_2 + N / 2)]?.[Math.floor((u - v) * Math.SQRT1_2 + N / 2)], L: { a: number; b: number; lo: number; hi: number }[] = []
+  for (let v = -m.d / 2; v < m.d / 2; v++) { let run = 0; for (let u = -m.w / 2; u <= m.w / 2; u++) if (at(u, v) === '.' && at(u, v - 5) === 'w' && at(u, v + 5) === 'w') { if (++run > 8) { let q = L.find(o => v - o.hi < 4); if (!q) L.push(q = { a: 1e9, b: -1e9, lo: v, hi: v }); q.a = Math.min(q.a, u - run); q.b = Math.max(q.b, u); q.hi = v } } else run = 0 }
+  return new Float32Array([0, 1].flatMap(i => { const q = L[i]; return q ? [(q.a - 14) / m.w + .5, .5 - (q.hi + .65) / m.d, (q.b + 14) / m.w + .5, .5 - (q.lo + .1) / m.d] : [2, 2, 2, 2] }))
 }
 export class Water {
   constructor(public mesh: Mesh<Geometry, Shader>, private u: UniformGroup, private url: string) {}
   static async load(map: MapData) {
     const m = map as GroundMap; if (!m.sea) return null; const url = `art/water_${m.name}.webp`, t = await fetchTile(url).catch(() => null); if (!t) return null
-    const [deep, shoal] = TINT[(m as unknown as { land: string }).land] ?? TINT.green, u = new UniformGroup({ uTime: { value: 0, type: 'f32' }, uDeep: { value: new Float32Array(deep), type: 'vec3<f32>' }, uShoal: { value: new Float32Array(shoal), type: 'vec3<f32>' }, uDeck: { value: deck(m), type: 'vec4<f32>' } })
+    const [deep, shoal] = TINT[(m as unknown as { land: string }).land] ?? TINT.green, u = new UniformGroup({ uTime: { value: 0, type: 'f32' }, uDeep: { value: new Float32Array(deep), type: 'vec3<f32>' }, uShoal: { value: new Float32Array(shoal), type: 'vec3<f32>' }, uDeck: { value: deck(m), type: 'vec4<f32>', size: 2 } })
     return new Water(new Mesh({ geometry: quad(m.w * PPM, m.d * SIN * PPM), shader: new Shader({ glProgram: GlProgram.from({ vertex: VERT, fragment: WATER, name: 'water' }), resources: { uMask: t.source, uSampler: t.source.style, waterUniforms: u } }) }), u, url)
   }
   frame(time: number, _: World) { this.u.uniforms.uTime = time % 4000 }
