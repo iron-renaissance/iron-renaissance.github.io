@@ -149,3 +149,6 @@ svg.art.painted{overflow:hidden;filter:drop-shadow(0 1px 2px #000b)}
 
 /* the extra rules stand in two short rows of four */
 #menu .seg button{height:31px}#menu .seg.flips{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 6px}#menu .seg.flips button{height:27px;padding:0 4px;font-size:17px;line-height:1}#menu .rows{gap:2px 26px}
+
+/* the map is being pulled along */
+body[data-cursor="pull"] #stage canvas{cursor:grabbing}

@@ -69,3 +69,4 @@ King of the Hill, The Great Work, Sandbox (the admin panel covers it), Inventor'
 ## Play link
 - [x] GitHub website (owner chose to keep it public): https://iron-renaissance.github.io/ . The owner's account made the repository public on December 24, 2026. After changes: rebuild with tools/web/build.mjs, commit, push
 - [ ] One clean link, https://iron-renaissance.github.io : owner makes the free GitHub organization `iron-renaissance`, then move the repository into it and test the live page
+- [x] Scroll zooms, hold left or right and drag moves the view, Shift + drag draws the selection box (Settings can swap it back)

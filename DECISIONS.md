@@ -131,3 +131,6 @@
 
 ## Public on GitHub (December 24, 2026)
 The owner chose to keep the GitHub repository and its website public: https://iron-renaissance.github.io/ . This replaces the earlier "keep source private" rule for this repository only. Never upload secrets, the art backup folder or vault notes. Ask before publishing anywhere else.
+
+## Mouse controls (December 24, 2026)
+Owner's request: hold the left or right button and drag to move the view, scroll to zoom. A right click without dragging is still an order, given when the button is let go. The selection box is Shift + drag. Settings: 'Left drag selects soldiers' and 'Two fingers move the map' bring the old behaviour back; both are off at first.
