@@ -279,7 +279,7 @@ export class World {
     const q = this.place('tunnelexit', x, y, 0, team); if (!q.ok) return q.why || 'Cannot surface here'; const c = Math.round(40 + L); if (T.res.wood < c) return 'Not enough wood'; T.res.wood -= c; const e = this.addBuilding('tunnelexit', q.x, q.y, 0, team); e.link = b.id; b.link = e.id; return ''
   }
   /** Does this side know of that building? Tunnel mouths stay secret, even on explored ground, until somebody comes upon them. */
-  aware(b: Building, team: number) { return b.team === team || this.known(b.x, b.y, team) && (!BUILDS[b.t].tunnel || !!b.found || !!this.god(team, 'map')) }
+  aware(b: Building, team: number) { return b.team === team && !(b.t === 'fort' && b.ruin) || this.known(b.x, b.y, team) && (!BUILDS[b.t].tunnel || !!b.found || !!this.god(team, 'map')) }
   private reveal(b: Building) { if (b.found) return; b.found = this.s.time || .1; this.ev.push(b.team ? { k: 'rumour', x: b.x, y: b.y, s: 'You found a secret enemy tunnel' } : { k: 'danger', x: b.x, y: b.y, s: 'The enemy found your secret tunnel' }) }
   /** Whoever walks right up to a hidden mouth finds it. Scouts and lookouts notice it from further away. */
   private search() {

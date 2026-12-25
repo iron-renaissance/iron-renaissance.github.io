@@ -31,7 +31,7 @@ Signs: `[x]` done and checked, `[~]` started, `[ ]` not started.
 - [x] B9. Old forts (switch): two to four empty fortresses a battle, yours only while people are inside; every hit wounds somebody inside, the last one out or dead loses it. Wrecked wagon, tipped caravan and chest of coins beside each. The computer takes them too. Seen in the game, 10 rule checks, placed on 7 maps
 
 ## C. New people and kingdoms
-- [~] C1. Zahran first, then show the owner. Done and seen in the game: own small house, large house, and town halls 1 to 4. Left: palace (level 5), building stages, icons in the side panel, camel rider, curved-sword guard, caravan court
+- [~] C1. Zahran first, then show the owner. Done and seen in the game: own small house, large house, all five town halls and their half-built stages. Left: icons in the side panel, camel rider, curved-sword guard, caravan court
 - [ ] C2. Then Solmere, Astravale, Norhald, Jinhai, Valmora. Same strength, proven by simulated battles
 - [ ] C3. Spies with a timer above the head
 - [x] C4. Decoy King: bought at the town hall from level 2, one at a time; looks like the King to the enemy. Seen in the game, 5 rule checks
@@ -65,3 +65,6 @@ King of the Hill, The Great Work, Sandbox (the admin panel covers it), Inventor'
 - [x] Secret tunnels for both sides, passages from Keeps and Hill Castles, dots only the owner of the soldiers sees
 - [x] Far end of a tunnel had no picture
 - [x] Loading: a battle that loses its pictures (laptop asleep) asks again instead of freezing at 79%. Tested with 4 pictures that never came: loaded in 27 s
+
+## Play link
+- [~] GitHub website: https://rb1-com.github.io/iron-renaissance.github.io/ . The owner's account made the repository public on December 24, 2026. After changes: rebuild with tools/web/build.mjs, commit, push
