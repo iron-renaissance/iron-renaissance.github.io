@@ -144,5 +144,9 @@ The owner chose to keep the GitHub repository and its website public: https://ir
 ## Mouse controls (December 24, 2026)
 Owner's request: hold the left or right button and drag to move the view, scroll to zoom. A right click without dragging is still an order, given when the button is let go. The selection box is Shift + drag. Settings: 'Left drag selects soldiers' and 'Two fingers move the map' bring the old behaviour back; both are off at first.
 
+## Mouse controls, changed (December 25, 2026)
+**Confirmed by the owner:** one press and drag selects people or an area; double-click, hold and drag moves the view. This replaces the left-drag rule of December 24.
+**Chosen while building, open to change:** moving the view keeps whoever was selected; Shift adds to the selection; dragging with the right button still moves the view too; the old setting for left drag is gone.
+
 ## Publishing (December 25, 2026)
 Owner: finished work that passed its tests goes to the public GitHub repository without asking again, the later missions' pictures included.

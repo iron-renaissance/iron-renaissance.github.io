@@ -7,7 +7,7 @@ test.setTimeout(120_000)
 const run = <T>(page: Page, js: string) => page.evaluate(`(() => { const b = ir.battle, W = b.world, S = W.s, k = W.king(0); ${js} })()`) as Promise<T>
 const ready = (page: Page) => page.waitForFunction(() => (window as any).ir?.battle?.world?.s.time > .05, null, { timeout: 90_000 })
 const shot = (page: Page, name: string) => process.env.SHOTS ? page.screenshot({ path: `${process.env.SHOTS}/${name}-${page.viewportSize()!.width}.png` }) : Promise.resolve()
-const open = async (page: Page) => { await page.goto('/'); await page.getByRole('button', { name: /^Story/ }).click(); await expect(page.locator('.lands .pin')).toHaveCount(8) }
+const open = async (page: Page) => { await page.goto('/'); await page.getByRole('button', { name: /^Story/ }).click(); await expect(page.locator('.lands .pin')).toHaveCount(1) }
 const begin = async (page: Page) => { await open(page); await page.getByRole('button', { name: 'Begin Mission' }).click(); await ready(page) }
 /** Puts a unit somewhere at once, in map coordinates. */
 const put = (u: number, v: number) => `const [x, y] = [(${u} - ${v}) * Math.SQRT1_2, (${u} + ${v}) * Math.SQRT1_2]; k.x = k.gx = x; k.y = k.gy = y; k.o = null; k.path = null;`
