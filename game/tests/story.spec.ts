@@ -34,6 +34,7 @@ test('losing says why, and offers the river once it was crossed', async ({ page 
 })
 test('night on the battlefield: fires, torches and smoke are drawn quickly', async ({ page }) => {
   await begin(page); await run(page, `b.paused = false; const i = S.story.groups.riders1; for (const [n, q] of i.entries()) { const u = W.uid.get(q); u.x = k.x + 26 + n * 2; u.y = k.y - 6; u.o = null; u.path = null } S.powers.push({ id: 'smoke', charges: 1, until: 99 })`); await page.waitForTimeout(2500); await shot(page, 'riders')
-  await page.locator('#hud .powers button').click(); await page.waitForTimeout(2500); await shot(page, 'smoke'); expect(await run<boolean>(page, 'return !!S.story.smoke && !!k.cov')).toBe(true); await run(page, 'b.r.look(-58 * .707 - 34 * .707 + 0, (-62 + 34) * .707); S.story.clock.end = S.time + 20'); await page.waitForTimeout(1200); await shot(page, 'dawn')
+  await page.locator('#hud .powers button').click(); await expect.poll(() => run<boolean>(page, 'return !!S.story.smoke && !!k.cov'), { timeout: 10_000, intervals: [100] }).toBe(true) // the cloud lasts 12 seconds, so before any picture
+  await page.waitForTimeout(2500); await shot(page, 'smoke'); await run(page, 'b.r.look(-58 * .707 - 34 * .707 + 0, (-62 + 34) * .707); S.story.clock.end = S.time + 20'); await page.waitForTimeout(1200); await shot(page, 'dawn')
   const f = await run<number[]>(page, 'return b.r.frames.slice(-200)'); f.sort((a, b) => a - b); console.log('frame ms: middle', f[f.length >> 1].toFixed(1), 'slowest 5%', f[Math.floor(f.length * .95)].toFixed(1)); expect(f[f.length >> 1]).toBeLessThan(25)
 })
