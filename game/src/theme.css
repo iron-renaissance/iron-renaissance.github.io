@@ -148,7 +148,7 @@ svg.art.painted{overflow:hidden;filter:drop-shadow(0 1px 2px #000b)}
 #hud .top:has(#q-call:not([hidden])) .foe p{display:none}#hud .box .graph{max-width:460px}#menu .rows{gap:3px 26px}#menu .seg{margin-top:1px}#menu .seg button{height:34px}#menu .setup .row{font-size:19px}
 
 /* the extra rules stand in two short rows of four */
-#menu .seg button{height:31px}#menu .seg.flips{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 6px}#menu .seg.flips button{height:27px;padding:0 4px;font-size:17px;line-height:1}#menu .rows{gap:2px 26px}
+#menu .seg button{height:31px}#menu .seg.flips{display:grid;grid-template-columns:repeat(5,1fr);gap:4px 5px}#menu .seg.flips button{height:27px;padding:0 4px;font-size:17px;line-height:1}#menu .rows{gap:2px 26px}
 
 /* ---------------------------------------------------------------- Story */
 #hud.townless :is(.res,.side,.quick .idle,.quick [data-a=home],.top){display:none}#hud.townless .card,#hud.townless .card.wide{right:calc(10*var(--u))}#hud.story:not(.townless) .top{display:none}#hud.townless .orders{top:calc(10*var(--u))}#hud.townless .powers{right:calc(14*var(--u));top:calc(86*var(--u))}
@@ -167,3 +167,11 @@ svg.art.painted{overflow:hidden;filter:drop-shadow(0 1px 2px #000b)}
 @media(max-width:760px){#hud .sclock{top:46px;left:6px;transform:none}#hud.townless .orders{top:86px;max-width:62vw}#hud .rival.speech{left:8px;right:8px;width:auto;transform:none}}
 /* the map is being pulled along */
 body[data-cursor="pull"] #stage canvas{cursor:grabbing}
+/* The sky: what it is, or what comes next */
+#hud .sky{position:absolute;left:calc(8*var(--u));bottom:calc(312*var(--u));display:flex;align-items:center;gap:calc(7*var(--u));padding:calc(3*var(--u)) calc(12*var(--u));font-size:calc(16*var(--u));white-space:nowrap}#hud .sky[hidden]{display:none}#hud .sky.now{color:#ffe2a6}#hud .sky i{width:calc(22*var(--u));height:calc(22*var(--u));background:center/contain no-repeat}
+#hud .sky .night{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M15 3a9 9 0 1 0 6 13A8 8 0 0 1 15 3z' fill='%23f0d69a' stroke='%233a220f'/%3E%3C/svg%3E")}
+#hud .sky .rain{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 14a4 4 0 0 1 1-8 5 5 0 0 1 10-1 4.500 4.500 0 0 1 1 9z' fill='%23d9dde2' stroke='%233a220f'/%3E%3Cpath d='M8 17l-1 4M13 17l-1 4M18 17l-1 4' stroke='%238fc0e6' stroke-width='1.800'/%3E%3C/svg%3E")}
+#hud .sky .fog{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 7h14M7 12h14M3 17h13' stroke='%23dfe3e6' stroke-width='2.500' stroke-linecap='round'/%3E%3C/svg%3E")}
+@media(max-width:760px){#hud .sky{left:4px;bottom:calc(var(--card) + 152px);font-size:11px}}
+/* A rule that is switched on stays red when the mouse has left it */
+#menu .seg.flips button[aria-pressed=true]{background:linear-gradient(#a32a18,#7a1a10);color:#fff0cc}

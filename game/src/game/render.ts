@@ -1,8 +1,8 @@
 /** Draws the simulation with PixiJS: painted ground, sorted sprites, projectiles, effects and fog. Reads state, never changes it. */
-import { Application, Assets, Container, Graphics, Matrix, Rectangle, Sprite, Texture } from 'pixi.js'
+import { Application, Assets, Container, Graphics, Matrix, Rectangle, Sprite, Texture, TilingSprite } from 'pixi.js'
 import type { RenderTexture } from 'pixi.js'
 import { BUILDS, UNITS } from './data.ts'
-import { BANNER, CLUE, FOG, TURNS, angleOf, isAngled, sizeOf, World } from './sim.ts'
+import { BANNER, CLUE, FOG, HERO, TURNS, angleOf, isAngled, isWall, sizeOf, World } from './sim.ts'
 import type { Piece } from './sim.ts'
 import { Ground, Town, Water, picture } from './land.ts'
 import type { Building, MapData, Setup, Unit } from './sim.ts'
@@ -10,6 +10,7 @@ import { HALF } from './path.ts'
 import { Vat, dyeCanvas, liveries } from './dye.ts'
 import { kingdomId } from './rivals.ts'
 import { SMOKE } from './story.ts'
+import { skyAt } from './weather.ts'
 import type { Care } from './dye.ts'
 
 export const PPM = 36, SIN = Math.sin(40 * Math.PI / 180), COS = Math.cos(40 * Math.PI / 180), Q = Math.SQRT1_2
@@ -223,7 +224,7 @@ export class Renderer {
   /** How many frames an animation has, read from the atlas so richer sheets need no code change. */
   private count(k: string) { let n = this.len.get(k); if (n === undefined) { n = 0; while (this.art.known(`${k}${n}.0`)) n++; this.len.set(k, n) } return n }
   private len = new Map<string, number>()
-  look2(u: Unit) { if (u.t === 'decoy') return 'king'; if (u.t !== 'villager') return u.t; if (u.car && (u.ph === 'back' || u.ph === 'out')) return LOAD[u.car.r]; if (u.o?.k === 'build') return u.haul ? LOAD[u.haul] : 'builder'; if (u.job && u.o?.k === 'gather') return TOOL[u.job.r]; return u.female ? 'villagerf' : 'villager' }
+  look2(u: Unit) { if (u.t === 'decoy') return 'king'; if (u.t === 'general') return 'champion'; if (u.t !== 'villager') return u.t; if (u.car && (u.ph === 'back' || u.ph === 'out')) return LOAD[u.car.r]; if (u.o?.k === 'build') return u.haul ? LOAD[u.haul] : 'builder'; if (u.job && u.o?.k === 'gather') return TOOL[u.job.r]; return u.female ? 'villagerf' : 'villager' }
   bkey(b: Building) { const k = this.plain(b); return k && this.coats[b.team] + k }
   private plain(b: Building) { if (b.t === 'fort' && b.ruin) return 'fortold'; const rot = isAngled(b.t) ? b.rot : b.rot % 2, broke = Math.round(rot / 4) % 6; if (b.ruin && b.p < 1 && this.art.known(`${this.base(b.t, b.tier ?? 1, b.team)}.sx`)) return `${this.base(b.t, b.tier ?? 1, b.team)}.sx`; if (b.ruin) return b.t === 'palisade' || b.t === 'palgate' ? `palruin.${broke}` : b.t === 'wall' || b.t === 'gate' ? `wallruin.${broke}` : b.t === 'spikes' ? '' : this.art.known(`${this.base(b.t, b.tier ?? 1, b.team)}.s0`) ? `${this.base(b.t, b.tier ?? 1, b.team)}.s0` : 'warehouse.s0'; if (isAngled(b.t)) { const s = `${b.t}${rot}.${b.p < .45 ? 's1' : 's3'}`; return b.p < 1 && this.art.known(s) ? s : `${b.t}.${rot}` } const n = this.base(b.t, b.tier ?? 1, b.team), F = this.kits[b.team]; if (b.p < 1) { const s = `${n}.s${Math.min(4, 1 + Math.floor(b.p * 4))}`; if (this.art.known(s)) return s; if (this.art.known(`${n}.s1`)) return `${n}.s1` } return this.art.known(`${n}.${F}`) ? `${n}.${F}` : `${n}.azure` }
   private base(t: string, tier: number, team: number) { const k = this.common(t, tier, team), own = OWN[this.lands[team]]; if (!own) return k; const q = own + (k.startsWith('house') ? 'h' + k.slice(5) : k); return this.art.known(q + '.azure') ? q : k }
@@ -416,6 +417,9 @@ export class Renderer {
     // a building short of mill power: a cog above the roof, red when it stands still
     if (S.setup.mills) for (const b of S.blds) { if (b.team || b.ruin || b.p < 1) continue; const run = W.juice(b); if (run === 1) continue; const [X, y0] = px(b.x, b.y), Y = y0 - 150 - b.w * 5, a = run ? this.time * run : 0, pts: number[] = []; for (let i = 0; i < 32; i++) { const r = i % 4 < 2 ? 19 : 14, t = a + i / 32 * Math.PI * 2; pts.push(X + Math.cos(t) * r, Y + Math.sin(t) * r) } O.circle(X, Y, 27).fill({ color: 0x1a0f08, alpha: .82 }).stroke({ width: 3, color: run ? 0xffc14a : 0xff4a2e }); O.poly(pts).fill(run ? 0xffc14a : 0xff4a2e); O.circle(X, Y, 6).fill(0x1a0f08) }
     // a King with his banner up: the reach of his courage, and a banner above his head
+    for (const t of [0, 1]) { const H = S.teams[t].hero, h = H && W.hero(t); if (!h || h.in || !W.spots(0, h)) continue; const v = this.units.get(h.id), [X, Y] = px(v?.x ?? h.x, v?.y ?? h.y), c = t ? 0xff5a3c : 0xffd257
+      G.ellipse(X, Y, 30, 30 * SIN).stroke({ width: 4, color: c, alpha: .9 }); O.star(X, Y - 96, 5, 11, 5).fill(c).stroke({ width: 2, color: 0x2a1608 })
+      for (const [to, col] of [[H.chargeTo, 0xff9a3c], [H.wallTo, 0x7fc4ff]]) if (to > S.time) { const k = Math.min(1, (HERO.time - to + S.time) * 4), r = HERO.r * PPM * k; G.ellipse(X, Y, r, r * SIN).fill({ color: col, alpha: .07 }).stroke({ width: 5, color: col, alpha: .5 + .25 * Math.sin(this.time * 6) }) } }
     for (const t of [0, 1]) { const k = S.setup.brave ? W.king(t) : undefined; if (!k?.banner || k.in) continue; const c = t ? 0xff5a3c : 0xffd257, [X, Y] = px(k.x, k.y); G.ellipse(X, Y, BANNER * PPM, BANNER * PPM * SIN).fill({ color: c, alpha: .05 }).stroke({ width: 3, color: c, alpha: .45 + .2 * Math.sin(this.time * 3) }); const y = Y - 158, w = (i: number) => Math.sin(this.time * 4 + i * 1.3) * 4; O.moveTo(X, Y - 84).lineTo(X, y).stroke({ width: 4, color: 0x3a220f }); O.poly([X + 2, y, X + 26, y + w(1), X + 56, y + w(2), X + 44, y + 17 + w(2), X + 56, y + 34 + w(2), X + 26, y + 34 + w(1), X + 2, y + 34]).fill(c).stroke({ width: 2, color: 0x1a0f08 }) }
     // footprints of a King: two small steps in the direction he went, fading with age
     for (const m of S.marks ?? []) { if (m.team && !W.visible(m.x, m.y)) continue; const al = (1 - (S.time - m.t) / CLUE) * (m.team ? .85 : .3), c = Math.cos(m.a), s = Math.sin(m.a); if (al <= 0) continue; for (const i of [-1, 1]) { const f = i * .42, w = i * .24, at = (q: number, r: number) => px(m.x + c * (f + q) - s * (w + r), m.y + s * (f + q) + c * (w + r)), sole = [[.36, 0], [.30, .11], [.12, .14], [-.06, .09], [-.06, -.09], [.12, -.14], [.30, -.11]].flatMap(([a, b]) => at(a, b)), heel = [[-.12, .10], [-.28, .10], [-.34, 0], [-.28, -.10], [-.12, -.10]].flatMap(([a, b]) => at(a, b)); for (const q of [sole, heel]) G.poly(q).fill({ color: 0x140b05, alpha: al * .78 }).stroke({ width: 1.2, color: 0xffd257, alpha: m.team ? al * .55 : 0 }) } }
@@ -427,7 +431,7 @@ export class Renderer {
       const [X, Y] = px(q.x, q.y), hop = Math.abs(Math.sin(this.time * 7 + u.id)) * 5; G.ellipse(X, Y, 17, 17 * SIN).fill({ color: 0x120a04, alpha: .5 }); G.circle(X, Y - 7 - hop, 6.5).fill({ color: u.t === 'king' ? 0xffd257 : 0x5fa8ff, alpha: .95 }).stroke({ width: 2, color: 0x0c1a30, alpha: .9 }) } }
     const rb = S.blds.find(b => this.selected.has(b.id) && b.team === 0 && b.rx !== undefined && BUILDS[b.t].trains); this.flag.visible = !!rb; if (rb) { const [X, Y] = px(rb.rx!, rb.ry!); this.flag.position.set(X, Y); this.flag.zIndex = rb.rx! - rb.ry!; const [cx, cy] = px(rb.x, rb.y - rb.d / 2); G.moveTo(cx, cy).lineTo(X, Y).stroke({ width: 2, color: 0xffe08a, alpha: .5 }) }
     const g = S.glide, gh = g && S.blds.find(b => b.t === 'glider' && b.team === 0); this.glider.visible = !!(g && gh && S.time - g.t < 14); if (g && gh && this.glider.visible) { const f = Math.min(1, (S.time - g.t) / 14 * 1.6), x = gh.x + (g.x - gh.x) * f, y = gh.y + (g.y - gh.y) * f, [dir, m] = this.dir(Math.atan2(g.y - gh.y, g.x - gh.x)); this.set(this.glider, `${this.coats[0]}glider.${dir}`); const [X, Y] = px(x, y, 14 + Math.sin(this.time * 2)); this.glider.position.set(X, Y); this.glider.scale.x = m ? -1 : 1 }
-    this.tale(W, dt, paused, see); if (!paused) this.art.tidy(dt); this.drawFog(W, dt); if (this.box) { const b = this.box; D.rect(Math.min(b.x0, b.x1), Math.min(b.y0, b.y1), Math.abs(b.x1 - b.x0), Math.abs(b.y1 - b.y0)).fill({ color: 0x6dff45, alpha: .1 }).stroke({ width: 1.5, color: 0x9dff7a }) }
+    this.tale(W, dt, paused, see); this.sky(W, dt, paused); if (!paused) this.art.tidy(dt); this.drawFog(W, dt); if (this.box) { const b = this.box; D.rect(Math.min(b.x0, b.x1), Math.min(b.y0, b.y1), Math.abs(b.x1 - b.x0), Math.abs(b.y1 - b.y0)).fill({ color: 0x6dff45, alpha: .1 }).stroke({ width: 1.5, color: 0x9dff7a }) }
     this.app.render(); this.frames.push(performance.now() - t0); if (this.frames.length > 600) this.frames.shift()
   }
   /** Story battles: the ring round the goal, smoke, torches and the night with its lights. */
@@ -439,14 +443,41 @@ export class Renderer {
     // torches show from far away, even where nobody of yours can see the rider
     const mine = S.units.filter(u => !u.team && !u.still), lit: [number, number][] = []; for (const [x, y, i] of W.stage!.torches()) { const v = this.units.get(i), [X, Y] = px(v?.x ?? x, v?.y ?? y); if (!see(X, Y, 200)) continue; lit.push([X, Y - 70]) }
     lit.forEach(([X, Y], i) => { const q = this.torches[i] ??= this.over.addChild(new Sprite(this.T.fire)); q.anchor.set(.5); q.blendMode = 'add'; q.visible = true; q.position.set(X + 26, Y - 6); q.scale.set(.4 + .06 * Math.sin(t * 13 + i * 2.1)) })
-    // a small dark sheet with holes of light, stretched over the whole screen
-    const D = this.dark ??= (() => { const c = document.createElement('canvas'), glow = document.createElement('canvas'); c.width = 240; c.height = 135; glow.width = glow.height = 64; const g = glow.getContext('2d')!, q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, '#fff'); q.addColorStop(.45, '#ffffff8c'); q.addColorStop(1, '#fff0'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); const tx = Texture.from(c), s = new Sprite(tx); s.blendMode = 'multiply'; this.app.stage.addChildAt(s, 1); return { c, t: tx, s, glow } })()
-    const left = s.clock ? s.clock.end - S.time : 0, dawn = Math.max(0, Math.min(1, 1 - left / 120)), g = D.c.getContext('2d')!, mix = (a: number, b: number) => Math.round(a + (b - a) * dawn), kx = 240 / this.W, ky = 135 / this.H, z = this.cam.z
-    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = `rgb(${mix(66, 188)},${mix(84, 172)},${mix(142, 178)})`; g.fillRect(0, 0, 240, 135); g.globalCompositeOperation = 'lighter'
-    const lamp = (X: number, Y: number, r: number, a: number, warm: boolean) => { const x = ((X - this.cam.x) * z + this.W / 2) * kx, y = ((Y - this.cam.y) * z + this.H / 2) * ky, w = r * PPM * z * kx, h = r * PPM * SIN * z * ky; if (x < -w || y < -h || x > 240 + w || y > 135 + h) return; g.globalAlpha = a * (1 - dawn * .6); g.drawImage(warm ? this.amber(D.glow) : D.glow, x - w, y - h, w * 2, h * 2) }
+    const left = s.clock ? s.clock.end - S.time : 0, dawn = Math.max(0, Math.min(1, 1 - left / 120)), mix = (a: number, b: number) => Math.round(a + (b - a) * dawn), lamp = this.gloom(`rgb(${mix(66, 188)},${mix(84, 172)},${mix(142, 178)})`, 1 - dawn * .6)
     for (const b of S.blds) if (!b.ruin && b.still && b.hp < b.max * .5) { const [X, Y] = px(b.x, b.y); lamp(X, Y - 60, 10 + b.w * .6, .62 + .08 * Math.sin(t * 9 + b.id), true) } for (const [X, Y] of lit) lamp(X, Y + 50, 8, .75, true)
     const cells = new Set<string>(); for (const u of mine) { const k = `${Math.round(u.x / 4)},${Math.round(u.y / 4)}`; if (cells.has(k) || u.in) continue; cells.add(k); const [X, Y] = px(u.x, u.y); lamp(X, Y - 20, 7, .15, false) }
-    if (s.mark) { const [X, Y] = px(s.mark.x, s.mark.y); lamp(X, Y - 40, 14, .55 + .35 * Math.max(0, Math.sin(t * 2.2)), true) } D.t.source.update(); D.s.width = this.W; D.s.height = this.H
+    if (s.mark) { const [X, Y] = px(s.mark.x, s.mark.y); lamp(X, Y - 40, 14, .55 + .35 * Math.max(0, Math.sin(t * 2.2)), true) } this.dusk()
+  }
+  /** A small dark sheet with holes of light, stretched over the whole screen. Gives back the lamp that burns the holes. */
+  private gloom(base: string, strength: number) {
+    const D = this.dark ??= (() => { const c = document.createElement('canvas'), glow = document.createElement('canvas'); c.width = 240; c.height = 135; glow.width = glow.height = 64; const g = glow.getContext('2d')!, q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, '#fff'); q.addColorStop(.45, '#ffffff8c'); q.addColorStop(1, '#fff0'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); const tx = Texture.from(c), s = new Sprite(tx); s.blendMode = 'multiply'; this.app.stage.addChildAt(s, 1); return { c, t: tx, s, glow } })()
+    const g = D.c.getContext('2d')!, kx = 240 / this.W, ky = 135 / this.H, z = this.cam.z
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = base; g.fillRect(0, 0, 240, 135); g.globalCompositeOperation = 'lighter'
+    const lamp = (X: number, Y: number, r: number, a: number, warm: boolean) => { const x = ((X - this.cam.x) * z + this.W / 2) * kx, y = ((Y - this.cam.y) * z + this.H / 2) * ky, w = r * PPM * z * kx, h = r * PPM * SIN * z * ky; if (x < -w || y < -h || x > 240 + w || y > 135 + h) return; g.globalAlpha = a * strength; g.drawImage(warm ? this.amber(D.glow) : D.glow, x - w, y - h, w * 2, h * 2) }
+    return lamp
+  }
+  private dusk() { const D = this.dark!; D.t.source.update(); D.s.width = this.W; D.s.height = this.H }
+  private rain?: TilingSprite; private mist?: TilingSprite
+  /** Weather and night: the light, warm windows, falling rain and drifting fog. */
+  private sky(W: World, dt: number, paused: boolean) {
+    const q = W.s.setup.weather && !W.s.story ? skyAt(W.s.setup.seed, W.s.time) : undefined, on = (k: string) => q?.k === k && q.s > 0; if (this.rain) this.rain.visible = on('rain'); if (this.mist) this.mist.visible = on('fog'); if (!q || q.k === 'clear' || !q.s) { if (!W.s.story && this.dark) this.dark.s.visible = false; return }
+    const to: Record<string, number[]> = { rain: [158, 170, 190], fog: [206, 210, 214], night: [74, 92, 150] }, c = to[q.k].map(v => Math.round(255 + (v - 255) * q.s)), lamp = this.gloom(`rgb(${c})`, q.s), t = this.time; this.dark!.s.visible = true
+    if (q.k === 'night') {
+      for (const b of W.s.blds) { if (b.ruin || b.p < 1 || !this.blds.get(b.id)?.s.visible || isWall(b.t)) continue; const [X, Y] = px(b.x, b.y); lamp(X, Y - 40, 6 + b.w * .75, .5 + .04 * Math.sin(t * 5 + b.id), true) }
+      const cells = new Set<string>(); for (const u of W.s.units) { const k = `${Math.round(u.x / 4)},${Math.round(u.y / 4)}`; if (u.team || u.in || cells.has(k)) continue; cells.add(k); const [X, Y] = px(u.x, u.y); lamp(X, Y - 20, 7, .2, false) }
+    }
+    this.dusk(); if (q.k === 'night') return
+    const L = q.k === 'rain' ? this.rain ??= this.veil_('rain') : this.mist ??= this.veil_('fog'), z = this.cam.z, m = this.motion && !paused ? dt : 0; L.visible = true; L.width = this.W; L.height = this.H; L.alpha = q.s * (q.k === 'rain' ? .5 : .62)
+    const D = this.drift; D[0] += m * (q.k === 'rain' ? -260 : 14); D[1] += m * (q.k === 'rain' ? 1500 : 3); L.tileScale.set(q.k === 'rain' ? 1 : 2.4 * z); L.tilePosition.set(D[0] - this.cam.x * z, D[1] - this.cam.y * z)
+  }
+  private drift = [0, 0]
+  /** One square of rain or fog that fits against itself on every side. */
+  private veil_(k: 'rain' | 'fog') {
+    const n = 512, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d')!; let s = 7; const r = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff }
+    for (let i = 0; i < (k === 'rain' ? 190 : 60); i++) { const x = r() * n, y = r() * n, w = k === 'rain' ? 16 + r() * 26 : 60 + r() * 90, a = r(); for (const X of [x - n, x, x + n]) for (const Y of [y - n, y, y + n]) {
+      if (k === 'rain') { g.strokeStyle = `rgba(214,226,240,${.22 + a * .4})`; g.lineWidth = .8 + a * .7; g.beginPath(); g.moveTo(X, Y); g.lineTo(X - w * .17, Y + w); g.stroke() }
+      else { const q = g.createRadialGradient(X, Y, 0, X, Y, w); q.addColorStop(0, `rgba(226,231,234,${.16 + a * .16})`); q.addColorStop(1, 'rgba(226,231,234,0)'); g.fillStyle = q; g.fillRect(X - w, Y - w, w * 2, w * 2) } } }
+    const L = new TilingSprite({ texture: Texture.from(c), width: this.W, height: this.H }); this.app.stage.addChildAt(L, 2); return L
   }
   private warmGlow?: HTMLCanvasElement
   private amber(glow: HTMLCanvasElement) { if (!this.warmGlow) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d')!; g.drawImage(glow, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ff9f52'; g.fillRect(0, 0, 64, 64); this.warmGlow = c } return this.warmGlow }

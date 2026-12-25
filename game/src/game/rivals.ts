@@ -22,3 +22,6 @@ export const KINGDOMS: Record<string, Kingdom> = {
 export const kingdom = (id: string | undefined, team: number) => KINGDOMS[id ?? ''] ?? KINGDOMS[team ? 'sun' : 'star']
 export const rivalOf = (id?: string) => kingdom(id, 1)
 export const kingdomId = (id: string | undefined, team: number) => KINGDOMS[id ?? ''] ? id! : team ? 'sun' : 'star'
+
+/** The general of each kingdom, for battles with heroes. */
+export const GENERALS: Record<string, string> = { sun: 'Sir Rowan', star: 'Sir Edmund', crescent: 'Emir Yusuf', bear: 'Sigurd the Tall', dragon: 'General Zhao', phoenix: 'Captain Marco' }

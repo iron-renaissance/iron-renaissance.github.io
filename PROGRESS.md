@@ -130,3 +130,9 @@ $BL -b --factory-startup -P pack.py           # Writes game/public/art
 - **Bug fixed:** Valmora's spearmen never got their extra health. The rules file spearmen under infantry, so `hp_pike` was read by nobody.
 - **Supply crate** drawn again (`supplies` in `loot.py`; `sprites.py -- supplies`, then `pack.py -- add:land:a_supplies`).
 - **Rock:** `tools/maps/rock.mjs` was run on the 8 older maps too.
+
+#### December 25, late night: Story off the menu, weather and night, heroes
+- Story Mode has no button any more, neither on the home page nor on the New Game page. `/?story` brings both back.
+- **Weather and night** (`weather.ts`) and **heroes** are new switches. Checks: `ONLY='the same sky'` and `ONLY='one general a side' node tests/sim/rules.ts 0`. A battle by script with switches: `SETUP='{"heroes":true,"weather":true}' MARCH=1 node tests/sim/play.ts Conquest 15 Normal arno`.
+- **Bug fixed:** an extra rule that was switched on turned into an empty box as soon as the mouse left it.
+- Browser tests now run on the finished website copy, so work can go on meanwhile: build, serve the repository folder, `GAME_URL=http://127.0.0.1:5411 npx playwright test --project=laptop`.

@@ -117,3 +117,20 @@ test('Quick Battle starts a fight at once, on a finished map, and keeps the choi
   const s = await page.evaluate(() => { const W = (window as any).ir.battle.world, S = W.s; return { prep: S.setup.prep, me: S.setup.me, rival: S.setup.rival, map: S.setup.map, army: S.units.filter((u: any) => u.team === 0 && u.t !== 'villager' && u.t !== 'king').length, town: W.tc(0).tier } })
   expect(existsSync(`public/art/map_${MAPS[s.map].file}.json`)).toBe(true); expect(READY).toContain(s.map); expect(s.prep).toBe(0); expect(s.me).not.toBe(s.rival); expect(s.army).toBeGreaterThanOrEqual(10); expect(s.town).toBe(2); expect(await page.evaluate(() => localStorage.getItem('irPrefs'))).toBe(before)
 })
+
+test('weather and night: the switch brings a sky with a sign', async ({ page }) => {
+  await page.goto('/'); await page.getByRole('button', { name: 'New Game' }).click(); await page.getByRole('button', { name: 'Weather and night' }).click(); await page.getByRole('button', { name: /Begin Battle/ }).click()
+  await page.waitForFunction(() => (window as any).ir?.battle?.world?.s.time > .5, null, { timeout: 90_000 }); const sign = page.locator('#hud .sky'); await expect(sign).toContainText(/(Rain|Fog|Night) in \d/)
+  const left = await sign.textContent(), [m, s] = left!.match(/(\d+):(\d+)/)!.slice(1).map(Number); await page.evaluate(t => { const W = (window as any).ir.battle.world; W.s.time += t }, m * 60 + s + 15)
+  await expect(sign).toHaveClass(/now/, { timeout: 10_000 }); await expect(sign).toContainText(/(Rain|Fog|Night) · \d/); expect(await page.evaluate(() => (window as any).ir.battle.world.air.sight)).toBeLessThan(1)
+})
+
+test('an extra rule that is on can still be read when the mouse has left it', async ({ page }) => {
+  await page.goto('/'); await page.getByRole('button', { name: 'New Game' }).click(); const b = page.locator('[data-flip="heroes"]'); await b.click(); await page.mouse.move(5, 5); await expect(b).toHaveAttribute('aria-pressed', 'true')
+  expect(await b.evaluate(e => getComputedStyle(e).backgroundImage)).toContain('gradient')
+})
+test('heroes: the general stands ready, and C sounds the charge once', async ({ page }) => {
+  await page.goto('/'); await page.getByRole('button', { name: 'New Game' }).click(); await page.locator('[data-flip="heroes"]').click(); await page.getByRole('button', { name: /Begin Battle/ }).click(); await page.waitForFunction(() => (window as any).ir?.battle?.world?.s.time > .5, null, { timeout: 90_000 })
+  await page.evaluate(() => { const b = (window as any).ir.battle; b.input.select([b.world.hero(0).id]) }); await expect(page.locator('#hud .card h2')).toHaveText('Sir Edmund'); await page.keyboard.press('c')
+  await expect.poll(() => page.evaluate(() => (window as any).ir.battle.world.ready('charge'))).toBeGreaterThan(40); await expect(page.locator('[data-a="wall"]')).toBeEnabled()
+})

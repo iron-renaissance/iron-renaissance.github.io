@@ -164,3 +164,9 @@ A soldier sent onto a building walks up to it. If a place is closed off, he goes
 
 ### Story Mode leaves the menu, new things come first (owner, December 25, 2026)
 The owner wants Story Mode out of the game for now, mission 1 included, with everything kept. The home page has no Story button; `/?story` brings it back for work and tests. The other kingdoms' own buildings (C2) are a big job for later. New things come first: weather and night, heroes, own machines, spies, daily challenge and medals (order suggested, the owner may change it).
+
+### Weather and night (December 25, 2026)
+A switch, off by default. The sky follows from the battle's number and its clock (`weather.ts`), so nothing is saved and both sides always have the same sky. Clear for 2 to 3.5 minutes, then something else for 1.5 to 2.5 minutes; every second time it is night. First numbers, tunable: night, people see 70% as far; fog 55%; rain 90%, bows and hand guns reach 85% as far, and fire arrows burn half as well. Engines, ships and towers keep their reach in rain.
+
+### Heroes (December 25, 2026)
+A switch, off by default. Each side starts with one named general (`GENERALS` in `rivals.ts`); in Survival only the player. He costs nothing, takes no room and cannot be trained. Charge: soldiers within 16 m run 25% faster and hit 20% harder for 10 seconds. Shield wall: they take 35% less damage for 10 seconds. Each can be used once a minute. He grows with kills like other soldiers, and 150 seconds after falling he is back at the hall with what he learned. His death never ends a battle. First numbers, tunable (`HERO` in `sim.ts`).

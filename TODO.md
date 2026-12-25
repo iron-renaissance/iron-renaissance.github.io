@@ -27,8 +27,8 @@ Signs: `[x]` done and checked, `[~]` started, `[ ]` not started.
 - [ ] B3. Crafting: build your own machine from a body, a weapon and an extra
 - [x] B4. Clues (switch): Kings leave footprints for 2.5 minutes, seen in the game, 4 rule checks
 - [x] B5. Brave King (switch): banner seen in the game, 5 rule checks
-- [ ] B6. Weather and night
-- [ ] B7. Heroes: a named general with two abilities
+- [~] B6. Weather and night (switch): rain, fog and night, the same for both sides, with a sign that counts down. 9 rule checks. All three looked at in the game on December 25, browser test written. Left: sound of rain
+- [x] B7. Heroes (switch): a named general on each side, charge (C) and shield wall (D), levels from kills, back after 2.5 minutes. Seen in the game, 13 rule checks, 1 browser test, two 15-minute battles by script. He uses the champion's picture
 - [~] B8. Lost things (switch): supplies, lost soldiers, healing wells, equally far from both towns. Seen in the game, 5 rule checks on 5 maps. The crate was drawn again and seen in the game on December 25
 - [x] B9. Old forts (switch): two to four empty fortresses a battle, yours only while people are inside; every hit wounds somebody inside, the last one out or dead loses it. Wrecked wagon, tipped caravan and chest of coins beside each. The computer takes them too. Seen in the game, 10 rule checks, placed on 7 maps
 

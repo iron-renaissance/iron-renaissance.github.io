@@ -13,7 +13,7 @@ const begin = async (page: Page) => { await open(page); await page.getByRole('bu
 const put = (u: number, v: number) => `const [x, y] = [(${u} - ${v}) * Math.SQRT1_2, (${u} + ${v}) * Math.SQRT1_2]; k.x = k.gx = x; k.y = k.gy = y; k.o = null; k.path = null;`
 
 test('the home page has no Story button for now', async ({ page }) => {
-  await page.goto('/'); await expect(page.getByRole('button', { name: 'New Game' })).toBeVisible(); await expect(page.getByRole('button', { name: /^Story/ })).toHaveCount(0)
+  await page.goto('/'); await expect(page.getByRole('button', { name: 'New Game' })).toBeVisible(); await expect(page.getByRole('button', { name: /^Story/ })).toHaveCount(0); await page.getByRole('button', { name: 'New Game' }).click(); await expect(page.getByRole('button', { name: 'Castle Siege' })).toBeVisible(); await expect(page.getByRole('button', { name: /^Story/ })).toHaveCount(0)
 })
 test('the story map opens the first mission and shows its goal, clock and speech', async ({ page }) => {
   await page.goto('/?story'); await shot(page, 'home'); await open(page); await page.waitForTimeout(700); await shot(page, 'chapter')

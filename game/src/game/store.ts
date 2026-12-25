@@ -1,12 +1,12 @@
 /** Preferences, battle saves and personal records, kept only in this browser. */
 import { MISSIONS } from './story.ts'
 import type { Setup, State } from './sim.ts'
-export interface Prefs { mode: 'Conquest' | 'Survival' | 'King Hunt' | 'Castle Siege'; map: string; difficulty: string; supply: string; speed: string; motion: boolean; volume: number; music: number; edge: boolean; swipe: boolean; tips: boolean; prep: number; town: number; open: boolean; me: string; rival: string; band: number; limit: number; talk: boolean; powers: boolean; mills: boolean; fresh: boolean; brave: boolean; clues: boolean; finds: boolean; forts: boolean; siege: 'Attack' | 'Defend' }
+export interface Prefs { mode: 'Conquest' | 'Survival' | 'King Hunt' | 'Castle Siege'; map: string; difficulty: string; supply: string; speed: string; motion: boolean; volume: number; music: number; edge: boolean; swipe: boolean; tips: boolean; prep: number; town: number; open: boolean; me: string; rival: string; band: number; limit: number; talk: boolean; powers: boolean; mills: boolean; fresh: boolean; brave: boolean; clues: boolean; finds: boolean; forts: boolean; weather: boolean; heroes: boolean; siege: 'Attack' | 'Defend' }
 export interface Save { when: number; label: string; s: State; cam: [number, number, number]; groups: number[][] }
 export interface Record_ { mode: string; map: string; difficulty: string; win: boolean; wave: number; time: number; when: number; xp?: number }
 const get = <T>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) ?? '') as T } catch { return d } }
 const put = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); return true } catch { return false } }
-export const prefs: Prefs = { mode: 'Conquest', map: 'Arno Valley', difficulty: 'Normal', supply: 'Standard', speed: 'Normal', motion: true, volume: .6, music: .35, edge: false, swipe: false, tips: true, prep: 5, town: 1, open: false, me: 'star', rival: 'sun', band: 0, limit: 200, talk: true, powers: false, mills: false, fresh: false, brave: false, clues: false, finds: false, forts: false, siege: 'Attack', ...get<Partial<Prefs>>('irPrefs', {}) }
+export const prefs: Prefs = { mode: 'Conquest', map: 'Arno Valley', difficulty: 'Normal', supply: 'Standard', speed: 'Normal', motion: true, volume: .6, music: .35, edge: false, swipe: false, tips: true, prep: 5, town: 1, open: false, me: 'star', rival: 'sun', band: 0, limit: 200, talk: true, powers: false, mills: false, fresh: false, brave: false, clues: false, finds: false, forts: false, weather: false, heroes: false, siege: 'Attack', ...get<Partial<Prefs>>('irPrefs', {}) }
 export const keep = () => put('irPrefs', prefs)
 /** Slot 0 is the autosave, 1 to 3 are the player's. */
 export const readSave = (i: number) => { const s = get<Save | null>('irSave' + i, null); return s?.s?.v === 2 ? s : null }
