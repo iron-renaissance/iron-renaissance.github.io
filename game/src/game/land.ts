@@ -1,6 +1,7 @@
 /** Everything flat: the painted ground in pieces, living water, and the one shared earth that lies under a whole town. */
 import { Assets, Container, Geometry, GlProgram, Mesh, Shader, Sprite, Texture, UniformGroup } from 'pixi.js'
 import { BUILDS } from './data.ts'
+import { N } from './path.ts'
 import { FOG, isAngled } from './sim.ts'
 import type { MapData, World } from './sim.ts'
 
@@ -35,7 +36,7 @@ float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(
 float fb(vec2 p){ return vn(p)*.55+vn(p*2.13+3.7)*.29+vn(p*4.31+9.1)*.16; }`
 /** Sea, lakes and rivers. The picture underneath shows the dry bed; depth decides how much of it can still be seen. */
 const WATER = `#version 300 es
-precision highp float; in vec2 vUV; in vec2 vP; out vec4 o; uniform sampler2D uMask; uniform float uTime; uniform vec3 uDeep; uniform vec3 uShoal;
+precision highp float; in vec2 vUV; in vec2 vP; out vec4 o; uniform sampler2D uMask; uniform float uTime; uniform vec3 uDeep; uniform vec3 uShoal; uniform vec4 uDeck;
 ${NOISE}
 // Wind waves: many small trains from slightly different quarters, sharp at the crest and flat in the trough. Returns height and slope.
 vec3 waves(vec2 p,float t){ float w=1.0,f=.62,sp=1.05,sum=0.0,h=0.0,ang=.55; vec2 g=vec2(0.0),q=p;
@@ -45,6 +46,8 @@ void main(){
   float t=uTime; vec2 g=vec2(vP.x,vP.y/.643);
   vec2 wob=vec2(vn(g*.7+t*.30)-.5,vn(g*.7+17.0-t*.27)-.5)*.0010; vec4 m=texture(uMask,vUV+wob); float d=m.g*3.5-.5, far=m.r*24.0-6.0;
   if(d<=-.06) discard;
+  // the planks of a bridge stay dry; its rail and the boats under it show through the water
+  float over=step(uDeck.x,vUV.x)*step(vUV.x,uDeck.z), high=uDeck.w-uDeck.y; if(over>.5&&vUV.y>uDeck.y&&vUV.y<uDeck.w) discard; float near=over*max(smoothstep(uDeck.y-high*.42,uDeck.y-high*.30,vUV.y)*step(vUV.y,uDeck.y),step(uDeck.w,vUV.y)*(1.0-smoothstep(uDeck.w+high*.55,uDeck.w+high*1.0,vUV.y)));
   float open=smoothstep(1.0,15.0,far), calm=.45+.55*open, gust=fb(g*.030+vec2(t*.010,-t*.006)); vec2 drift=vec2(fb(g*.09)-.5,fb(g*.09+31.0)-.5)*5.0;
   vec3 wv=waves(g+drift,t); vec2 sl=wv.yz*calm*(.55+.75*gust); vec3 n=normalize(vec3(-sl.x*.62,-sl.y*.62,1.0)), V=vec3(0.0,.766,.643);
   // light lost with depth: red goes first, so shallows turn green before the deep turns blue
@@ -56,15 +59,21 @@ void main(){
   float line=smoothstep(.62,.0,abs(far-.75-reach*.45))*smoothstep(-.05,.05,d), wash=smoothstep(2.6,.3,far-reach*.6)*smoothstep(-.05,.04,d); float foam=clamp(line*(.35+.65*lace)+wash*lace*.42,0.0,1.0)*.80;
   float roll=smoothstep(.90,1.0,sin((far+reach)*.95+t*.50))*smoothstep(6.5,2.0,far)*smoothstep(1.2,2.4,far)*smoothstep(.42,.62,fb(g*.35+vec2(0.0,t*.03))); foam=max(foam,roll*(.25+.75*lace)*.55);
   foam=max(foam,smoothstep(.66,.82,wv.x)*smoothstep(.56,.74,gust)*lace*open*.24);
-  float al=smoothstep(-.06,.12,d)*mix(.26,.97,1.0-exp(-max(d,0.0)*1.75-open*2.0)); c=mix(c,vec3(.86,.90,.89),foam); al=max(al,foam*.92*smoothstep(-.06,.02,d)); o=vec4(c*al,al);
+  float al=smoothstep(-.06,.12,d)*mix(.26,.97,1.0-exp(-max(d,0.0)*1.75-open*2.0)); c=mix(c,vec3(.86,.90,.89),foam); al=max(al,foam*.92*smoothstep(-.06,.02,d)); al*=1.0-.5*near; o=vec4(c*al,al);
 }`
 const TINT: Record<string, [number[], number[]]> = { green: [[.068, .225, .330], [.250, .450, .430]], spring: [[.066, .235, .350], [.250, .460, .445]], coast: [[.052, .222, .365], [.235, .475, .470]], high: [[.068, .220, .350], [.240, .430, .460]] }
 const quad = (w: number, h: number) => new Geometry({ attributes: { aPosition: [-w / 2, -h / 2, w / 2, -h / 2, w / 2, h / 2, -w / 2, h / 2], aUV: [0, 0, 1, 0, 1, 1, 0, 1] }, indexBuffer: [0, 1, 2, 0, 2, 3] })
+/** The planks of the bridge that runs across the map, as a box in the picture. A bridge is a thin strip of ground with water on both sides. */
+export const deck = (m: { grid: string[]; w: number; d: number }) => {
+  const at = (u: number, v: number) => m.grid[Math.floor((u + v) * Math.SQRT1_2 + N / 2)]?.[Math.floor((u - v) * Math.SQRT1_2 + N / 2)]; let a = 1e9, b = -1e9, lo = 1e9, hi = -1e9
+  for (let v = -m.d / 2; v < m.d / 2; v++) { let run = 0; for (let u = -m.w / 2; u <= m.w / 2; u++) if (at(u, v) === '.' && at(u, v - 5) === 'w' && at(u, v + 5) === 'w') { if (++run > 8) { a = Math.min(a, u - run); b = Math.max(b, u); lo = Math.min(lo, v); hi = Math.max(hi, v) } } else run = 0 }
+  return new Float32Array(b < a ? [2, 2, 2, 2] : [(a - 14) / m.w + .5, .5 - (hi + .65) / m.d, (b + 14) / m.w + .5, .5 - (lo + .1) / m.d])
+}
 export class Water {
   constructor(public mesh: Mesh<Geometry, Shader>, private u: UniformGroup, private url: string) {}
   static async load(map: MapData) {
     const m = map as GroundMap; if (!m.sea) return null; const url = `art/water_${m.name}.webp`, t = await fetchTile(url).catch(() => null); if (!t) return null
-    const [deep, shoal] = TINT[(m as unknown as { land: string }).land] ?? TINT.green, u = new UniformGroup({ uTime: { value: 0, type: 'f32' }, uDeep: { value: new Float32Array(deep), type: 'vec3<f32>' }, uShoal: { value: new Float32Array(shoal), type: 'vec3<f32>' } })
+    const [deep, shoal] = TINT[(m as unknown as { land: string }).land] ?? TINT.green, u = new UniformGroup({ uTime: { value: 0, type: 'f32' }, uDeep: { value: new Float32Array(deep), type: 'vec3<f32>' }, uShoal: { value: new Float32Array(shoal), type: 'vec3<f32>' }, uDeck: { value: deck(m), type: 'vec4<f32>' } })
     return new Water(new Mesh({ geometry: quad(m.w * PPM, m.d * SIN * PPM), shader: new Shader({ glProgram: GlProgram.from({ vertex: VERT, fragment: WATER, name: 'water' }), resources: { uMask: t.source, uSampler: t.source.style, waterUniforms: u } }) }), u, url)
   }
   frame(time: number, _: World) { this.u.uniforms.uTime = time % 4000 }

@@ -39,13 +39,13 @@ King Henry, 10 militia, 6 archers, 4 shield bearers. No villagers, no resources.
 | Looters | 8 militia | In the town. Slow, busy, easy to beat |
 | Road riders | 2 groups of 4 light cavalry | Ride the roads between town, bridge and fords |
 | Bridge guard | 6 spearmen, 4 crossbowmen | Stand on the bridge |
-| Ford watch | 3 scouts, 3 archers | North ford. The scouts run to fetch the riders |
-| Hunters | 5 militia, every 90 seconds | Walk to the last place where anyone saw Henry |
+| Ford watch | 3 scouts, 4 spearmen, 5 archers | North ford. The scouts run to fetch the riders |
+| Hunters | 5 militia, every 45 seconds, at most 15 at a time | Walk to the last place where anyone saw Henry |
 
 The hunters make hiding matter. If nobody has seen the King, they search the empty town.
 
 ## The clock
-**Sunrise in 9:00.** The sky gets lighter in the last two minutes. At sunrise 20 riders come from town and ride straight for the King. You have not lost yet, but you will be soon.
+**Sunrise in 6:00.** The sky gets lighter in the last two minutes. At sunrise 20 riders come from town and ride straight for the King. You have not lost yet, but you will be soon.
 
 ## Four ways to win
 | Way | Good | Bad |
@@ -78,7 +78,7 @@ The hunters make hiding matter. If nobody has seen the King, they search the emp
 ## Medals
 - **Bronze:** Henry reaches the boat.
 - **Silver:** 12 of your 20 soldiers reach the far bank with him.
-- **Gold, "Not a Whisper":** the hunters never see the King after he leaves the town.
+- **Gold, "Not a Whisper":** no Greycloak sees the King after he leaves the town.
 
 ## Hints
 1. "Riders love roads. Do we have to use one?"
@@ -89,3 +89,6 @@ When the King crosses the river.
 
 ## Reward and end
 Page 1, **Smoke**. In the boat, Henry asks if there is soup.
+
+## Changed while building (December 24, open to change)
+Scripts that play without stopping to think win in about two minutes, so the first numbers gave no pressure. Sunrise moved from 9:00 to 6:00, the hunters come every 45 seconds and not 90, and the ford watch grew from 3 archers to 4 spearmen and 5 archers. Easy gives 30% more time and 30% fewer enemies. Hard gives 15% less time and 30% more enemies.

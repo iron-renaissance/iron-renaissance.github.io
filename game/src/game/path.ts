@@ -4,6 +4,8 @@ export const cell = (x: number, y: number) => {
   const i = Math.floor(x + HALF), j = Math.floor(y + HALF)
   return i < 0 || j < 0 || i >= N || j >= N ? -1 : j * N + i
 }
+/** The widest water anybody swims, in metres. */
+export const SWIM = 45
 export interface Rect { x0: number; y0: number; x1: number; y1: number }
 export const rectDist = (x: number, y: number, r: Rect) => Math.hypot(Math.max(r.x0 - x, 0, x - r.x1), Math.max(r.y0 - y, 0, y - r.y1))
 
@@ -16,6 +18,8 @@ export class Grid {
   gate = new Uint8Array(N * N)
   /** Cells taken by anything, including walkable farms. */
   taken = new Uint8Array(N * N)
+  /** Water a swimmer may cross: 1 when wet. How far the search has swum without touching ground, and whether the last path has water in it. */
+  wet = new Uint8Array(N * N); private far = new Float32Array(N * N); swam = false
   private g = new Float32Array(N * N); private from = new Int32Array(N * N); private seen = new Uint32Array(N * N); private done = new Uint32Array(N * N)
   private stamp = 0; private heap = new Int32Array(N * N * 4); private key = new Float32Array(N * N * 4); private hn = 0
 
@@ -34,9 +38,9 @@ export class Grid {
   }
 
   /** Path from a point to within `reach` of a rectangle. With `breach`, structures cost extra instead of blocking. */
-  find(sx: number, sy: number, goal: Rect, reach: number, team: number, breach = false, cap = 110000): number[] | null {
+  find(sx: number, sy: number, goal: Rect, reach: number, team: number, breach = false, cap = 110000, swim = false): number[] | null {
     let s = cell(sx, sy); if (s < 0) return null
-    const st = ++this.stamp, { g, from, seen, done } = this; this.hn = 0
+    const st = ++this.stamp, { g, from, seen, done, wet, far } = this, pass = (c: number) => this.open(c, team) || swim && wet[c] === 1; this.hn = 0; this.swam = false; far[s] = 0
     const hx = (c: number) => { const x = c % N - HALF + .5, y = (c / N | 0) - HALF + .5; return rectDist(x, y, goal) }, K = 1.35 // a slightly greedy search is several times faster and the result is smoothed anyway
     g[s] = 0; from[s] = -1; seen[s] = st; this.push(s, hx(s) * K); let best = s, bd = hx(s), n = 0, end = -1
     while (this.hn && n++ < cap) {
@@ -47,25 +51,27 @@ export class Grid {
       for (let k = 0; k < 8; k++) {
         const dx = k < 4 ? [1, -1, 0, 0][k] : [1, 1, -1, -1][k - 4], dy = k < 4 ? [0, 0, 1, -1][k] : [1, -1, 1, -1][k - 4]
         if (ci + dx < 0 || ci + dx >= N) continue
-        const e = c + dx + dy * N; if (e < 0 || e >= N * N || done[e] === st || !this.base[e]) continue
-        let w = k < 4 ? 1 : 1.414
-        if (!this.open(e, team)) { if (!breach) continue; w += 14 } else if (k > 3 && !breach && (!this.open(c + dx, team) || !this.open(c + dy * N, team))) continue
+        const e = c + dx + dy * N; if (e < 0 || e >= N * N || done[e] === st || !this.base[e] && !(swim && wet[e])) continue
+        let w = k < 4 ? 1 : 1.414; const sea = swim && wet[e] === 1, run = sea ? far[c] + w : 0; if (run > SWIM) continue
+        if (!pass(e)) { if (!breach) continue; w += 14 } else if (k > 3 && !breach && (!pass(c + dx) || !pass(c + dy * N))) continue; if (sea) w *= 3.2
         const q = g[c] + w
-        if (seen[e] !== st || q < g[e] - 1e-4) { seen[e] = st; g[e] = q; from[e] = c; this.push(e, q + hx(e) * K) }
+        if (seen[e] !== st || q < g[e] - 1e-4) { seen[e] = st; g[e] = q; from[e] = c; far[e] = run; this.push(e, q + hx(e) * K) }
       }
     }
     if (end < 0) end = best
     const cs: number[] = []; for (let c = end; c >= 0; c = from[c]) cs.push(c)
     cs.reverse(); const pts = cs.map(c => [c % N - HALF + .5, (c / N | 0) - HALF + .5]); if (breach) return pts.flat()
+    // where the way goes through water, corners are only cut within the water or within the land
+    const w = swim ? cs.map(c => wet[c]) : null; if (w?.includes(1)) this.swam = true
     const out: number[] = []; let a = 0; pts[0] = [sx, sy]
-    while (a < pts.length - 1) { let b = Math.min(pts.length - 1, a + 40); while (b > a + 1 && !this.los(pts[a][0], pts[a][1], pts[b][0], pts[b][1], team)) b--; out.push(pts[b][0], pts[b][1]); a = b }
+    while (a < pts.length - 1) { let b = Math.min(pts.length - 1, a + 40); if (this.swam) { let e = a + 1; while (e < b && w![e + 1] === w![a + 1]) e++; b = e } while (b > a + 1 && !this.los(pts[a][0], pts[a][1], pts[b][0], pts[b][1], team, this.swam)) b--; out.push(pts[b][0], pts[b][1]); a = b }
     return out
   }
   /** Clear straight walk, with body width. */
-  los(x0: number, y0: number, x1: number, y1: number, team: number) {
+  los(x0: number, y0: number, x1: number, y1: number, team: number, swim = false) {
     const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / .45); if (!n) return true
     const nx = -(y1 - y0) / d * .4, ny = (x1 - x0) / d * .4
-    for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; if (!this.openAt(x + nx, y + ny, team) || !this.openAt(x - nx, y - ny, team)) return false }
+    for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; for (const k of [1, -1]) { const c = cell(x + nx * k, y + ny * k); if (!this.open(c, team) && !(swim && this.wet[c] === 1)) return false } }
     return true
   }
   /** Closest open cell centre to a point. */

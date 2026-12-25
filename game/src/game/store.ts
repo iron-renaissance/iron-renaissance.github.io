@@ -1,11 +1,12 @@
 /** Preferences, battle saves and personal records, kept only in this browser. */
+import { MISSIONS } from './story.ts'
 import type { Setup, State } from './sim.ts'
-export interface Prefs { mode: 'Conquest' | 'Survival' | 'King Hunt' | 'Castle Siege'; map: string; difficulty: string; supply: string; speed: string; motion: boolean; volume: number; music: number; edge: boolean; tips: boolean; prep: number; town: number; open: boolean; me: string; rival: string; band: number; limit: number; talk: boolean; powers: boolean; mills: boolean; fresh: boolean; brave: boolean; clues: boolean; finds: boolean; forts: boolean; siege: 'Attack' | 'Defend' }
+export interface Prefs { mode: 'Conquest' | 'Survival' | 'King Hunt' | 'Castle Siege'; map: string; difficulty: string; supply: string; speed: string; motion: boolean; volume: number; music: number; edge: boolean; swipe: boolean; boxes: boolean; tips: boolean; prep: number; town: number; open: boolean; me: string; rival: string; band: number; limit: number; talk: boolean; powers: boolean; mills: boolean; fresh: boolean; brave: boolean; clues: boolean; finds: boolean; forts: boolean; siege: 'Attack' | 'Defend' }
 export interface Save { when: number; label: string; s: State; cam: [number, number, number]; groups: number[][] }
 export interface Record_ { mode: string; map: string; difficulty: string; win: boolean; wave: number; time: number; when: number; xp?: number }
 const get = <T>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) ?? '') as T } catch { return d } }
 const put = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); return true } catch { return false } }
-export const prefs: Prefs = { mode: 'Conquest', map: 'Arno Valley', difficulty: 'Normal', supply: 'Standard', speed: 'Normal', motion: true, volume: .6, music: .35, edge: false, tips: true, prep: 5, town: 1, open: false, me: 'star', rival: 'sun', band: 0, limit: 200, talk: true, powers: false, mills: false, fresh: false, brave: false, clues: false, finds: false, forts: false, siege: 'Attack', ...get<Partial<Prefs>>('irPrefs', {}) }
+export const prefs: Prefs = { mode: 'Conquest', map: 'Arno Valley', difficulty: 'Normal', supply: 'Standard', speed: 'Normal', motion: true, volume: .6, music: .35, edge: false, swipe: false, boxes: false, tips: true, prep: 5, town: 1, open: false, me: 'star', rival: 'sun', band: 0, limit: 200, talk: true, powers: false, mills: false, fresh: false, brave: false, clues: false, finds: false, forts: false, siege: 'Attack', ...get<Partial<Prefs>>('irPrefs', {}) }
 export const keep = () => put('irPrefs', prefs)
 /** Slot 0 is the autosave, 1 to 3 are the player's. */
 export const readSave = (i: number) => { const s = get<Save | null>('irSave' + i, null); return s?.s?.v === 2 ? s : null }
@@ -21,4 +22,12 @@ export const addXp = (n: number) => put('irXp', xp() + n)
 export const level = (n = xp()) => Math.floor(n / 500) + 1
 export const addRecord = (r: Record_) => put('irRecords', [...records(), r].slice(-60))
 export const clock = (t: number) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`
-export const title = (s: Setup) => `${s.mode} · ${s.map} · ${s.difficulty}`
+export const title = (s: Setup) => s.mode === 'Story' ? `Story · ${MISSIONS[s.mission ?? 1]?.name ?? ''} · ${s.difficulty}` : `${s.mode} · ${s.map} · ${s.difficulty}`
+/** The story so far: the best of every mission. Medals once won stay won. */
+export interface Told { medals: [boolean, boolean, boolean]; time: number; level: string }
+export const stories = () => get<Record<number, Told>>('irStory', {})
+export const addStory = (id: number, t: Told) => { const all = stories(), was = all[id]; all[id] = was ? { medals: was.medals.map((m, i) => m || t.medals[i]) as Told['medals'], time: Math.min(was.time, t.time), level: t.level } : t; return put('irStory', all) }
+/** The place a mission can be taken up again after losing. Only one is kept. */
+export const readCheck = () => { const s = get<Save | null>('irCheck', null); return s?.s?.v === 2 && s.s.story ? s : null }
+export const writeCheck = (s: Save) => put('irCheck', s)
+export const dropCheck = () => { try { localStorage.removeItem('irCheck') } catch { /* private mode */ } }

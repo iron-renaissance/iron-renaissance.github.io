@@ -83,3 +83,8 @@ These files are from the earlier concept. Use for testing only. Replace them as 
 - `game/public/art/forts*`: old empty fortress, wrecked wagon, tipped caravan, chest of coins. Original, drawn from `art/blender/scripts/loot.py` and `buildings.py`. Loaded only when the Old forts switch is on.
 - `game/public/art/zahran*`: Zahran's houses and town halls. Original, drawn from `art/blender/scripts/zahran.py`. Loaded only when Zahran is in the battle.
 - `game/public/art/*_longwater*`, `*_kings*`: two new maps, Long Water and King's Island.
+
+## Story Mode, December 24, 2026
+- Originals: `art/incoming/story/`, made by the owner with Gemini on December 24 and 25, 2026, from the prompts in `story/IMAGES.md`: people, map, icons, missions 1 to 8, Ox drawing, torn page, the eye. The files called `-first-version` are spares.
+- In the game: `game/public/art/story/` (four faces, sixteen icons, the map, the painting of mission 1). Faces and icons are cut by `art/incoming/story/cut.mjs`; it also paints over the modern pencil end in Alice's hair. The other pictures go in when their mission is built.
+- `game/public/art/swim*`: swimming, 12 stroke and 8 treading pictures in 8 directions for villagers, militia, spearmen, archers and scouts. Made from the game's own soldier pictures by `art/blender/swim-refs/make-swim.mjs`. Loaded only when somebody first makes for the water.

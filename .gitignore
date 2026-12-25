@@ -10,3 +10,4 @@ test-results/
 *.blend1
 art/blender/sprites_raw/
 art/blender/library/
+game/dist-web/

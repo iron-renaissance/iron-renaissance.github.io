@@ -1,0 +1,27 @@
+/** Cuts the story pictures into game files. Run from game/: node ../art/incoming/story/cut.mjs [contact sheet.png] */
+import { createRequire } from 'node:module'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+const { chromium } = createRequire(process.cwd() + '/')('@playwright/test'), here = fileURLToPath(new URL('.', import.meta.url)), out = process.cwd() + '/public/art/story/'
+const src = f => 'data:image/webp;base64,' + readFileSync(here + f).toString('base64'), b = await chromium.launch({ channel: 'chrome' }), p = await b.newPage()
+const got = await p.evaluate(async ([people, icons]) => {
+  const load = u => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = u }), can = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: true })] }, res = {}
+  // faces: four boxes without their black lines. Alice's stick loses its metal end and rubber, which nobody had in 1500
+  const P = await load(people); ;['henry', 'alice', 'roland', 'edmund'].forEach((n, i) => { const [f, g] = can(500, 500), ox = i % 2 ? 518 : 6, oy = i > 1 ? 518 : 6; g.drawImage(P, ox, oy, 500, 500, 0, 0, 500, 500)
+    if (n === 'alice') { const q = g.getImageData(470, 180, 1, 1).data; g.fillStyle = `rgb(${q[0]},${q[1]},${q[2]})`; g.beginPath(); g.moveTo(391, 118); g.lineTo(383, 134); g.lineTo(412, 168); g.lineTo(440, 164); g.lineTo(436, 134); g.closePath(); g.fill() }
+    const [c, h] = can(256, 256); h.imageSmoothingQuality = 'high'; h.drawImage(f, 0, 0, 256, 256); res[n] = c.toDataURL('image/webp', .86) })
+  // icons: the paper is taken away from the edge of each square inwards. Holes are only opened where an icon really has them
+  const S = await load(icons), names = ['sunrise', 'bread', 'spring', 'price', 'gun', 'mask', 'clue', 'lantern', 'snow', 'door', 'bell', 'feather', 'hint', 'medal', 'sun', 'caravan'], holes = new Set(['spring', 'mask', 'snow', 'lantern', 'price', 'medal']), tol = { lantern: 74, gun: 46 }
+  names.forEach((n, i) => { const x0 = [8, 266, 520, 772][i % 4], y0 = [8, 266, 520, 772][i >> 2], w = 244, [c, g] = can(w, w); g.drawImage(S, x0, y0, w, w, 0, 0, w, w); const D = g.getImageData(0, 0, w, w), d = D.data, bg = [0, 0, 0]
+    let k = 0; for (let j = 6; j < w - 6; j += 3) for (const [x, y] of [[j, 6], [j, w - 7], [6, j], [w - 7, j]]) { const o = (y * w + x) * 4; if (d[o] > 215 && d[o + 2] > 140) { bg[0] += d[o]; bg[1] += d[o + 1]; bg[2] += d[o + 2]; k++ } } bg.forEach((_, j) => bg[j] /= k)
+    const T = tol[n] ?? 40, off = o => Math.hypot(d[o * 4] - bg[0], d[o * 4 + 1] - bg[1], (d[o * 4 + 2] - bg[2]) * .8), gone = new Uint8Array(w * w), flood = (seed, t) => { const q = [...seed], all = []; for (const o of q) gone[o] = 1; while (q.length) { const o = q.pop(); all.push(o); const x = o % w; for (const e of [x && o - 1, x < w - 1 && o + 1, o - w, o + w]) if (e !== false && e >= 0 && e < w * w && !gone[e] && off(e) < t) { gone[e] = 1; q.push(e) } } return all }
+    const edge = []; for (let j = 0; j < w; j++) for (const o of [j, (w - 1) * w + j, j * w, j * w + w - 1]) edge.push(o); flood(edge, T)
+    if (holes.has(n)) for (let o = 0; o < w * w; o++) if (!gone[o] && off(o) < 15) { const y = o / w | 0, x = o % w; if (n === 'price' && x < 175 || n === 'lantern' && y > 65) continue; flood([o], 34) }
+    // a soft edge, and no paper colour left in it
+    for (let o = 0; o < w * w; o++) { if (gone[o]) { d[o * 4 + 3] = 0; continue } let m = 0; const x = o % w; for (const e of [o - 1, o + 1, o - w, o + w, o - w - 1, o - w + 1, o + w - 1, o + w + 1]) if (gone[e]) m++; if (m && x) { const a = Math.max(.12, Math.min(1, off(o) / 150)); for (let j = 0; j < 3; j++) d[o * 4 + j] = Math.max(0, Math.min(255, (d[o * 4 + j] - bg[j] * (1 - a)) / a)); d[o * 4 + 3] = a * 255 } }
+    // crumbs smaller than a few pixels go too
+    const seen = new Uint8Array(w * w); for (let s = 0; s < w * w; s++) if (!seen[s] && d[s * 4 + 3]) { const q = [s], all = []; seen[s] = 1; while (q.length) { const o = q.pop(); all.push(o); for (const e of [o - 1, o + 1, o - w, o + w]) if (e >= 0 && e < w * w && !seen[e] && d[e * 4 + 3]) { seen[e] = 1; q.push(e) } } if (all.length < (n === 'gun' ? 300 : 60)) for (const o of all) d[o * 4 + 3] = 0 }
+    g.putImageData(D, 0, 0); let a = w, b = 0, t = w, l = 0; for (let o = 0; o < w * w; o++) if (d[o * 4 + 3] > 20) { const x = o % w, y = o / w | 0; a = Math.min(a, x); b = Math.max(b, x); t = Math.min(t, y); l = Math.max(l, y) } const z = Math.max(b - a, l - t) + 4, [e, h] = can(112, 112); h.imageSmoothingQuality = 'high'; h.drawImage(c, (a + b - z) / 2, (t + l - z) / 2, z, z, 0, 0, 112, 112); res['icon-' + n] = e.toDataURL('image/webp', .9) })
+  const [c, g] = can(1040, 780); g.fillStyle = '#3c6e8a'; g.fillRect(0, 0, 1040, 780); let i = 0; for (const [n, u] of Object.entries(res)) { const m = await load(u); if (n.startsWith('icon')) { const q = i++ ; g.drawImage(m, 10 + q % 8 * 128, 290 + (q >> 3) * 128); g.drawImage(m, 20 + q % 8 * 128, 560 + (q >> 3) * 50, 32, 32) } else g.drawImage(m, 5 + ['henry', 'alice', 'roland', 'edmund'].indexOf(n) * 260, 10) } res.sheet = c.toDataURL('image/png'); return res
+}, [src('story-people.webp'), src('story-icons.webp')])
+for (const [n, u] of Object.entries(got)) { const f = n === 'sheet' ? process.argv[2] : `${out}${n}.webp`; if (f) writeFileSync(f, Buffer.from(u.split(',')[1], 'base64')) } await b.close()

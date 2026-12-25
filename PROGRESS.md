@@ -98,3 +98,12 @@ $BL -b --factory-startup -P pack.py           # Writes game/public/art
 - Guard (G) for every soldier; "Everything is blocked" message with the wall marked; closed gaps where walls meet; secret tunnels for both sides; passages from Keeps and Hill Castles.
 - One group of rule checks alone: `cd game && ONLY=slip node tests/sim/rules.ts 0`. The new rules were also seen in the running game at 1366x768.
 - 15 new maps are designed. Four Rivers is drawn. The others stay out of the menu until their picture and `map_<name>.json` exist.
+
+#### December 24, late: Story Mode mission 1 and swimming (branch `story-mode`)
+- Story engine (`story.ts`, `storyui.ts`), mission 1 (`missions/1-burning-town.ts`), story map, goals, clock, speech, hints, medals, checkpoint at the river, night with fires and torches.
+- Bridge on Arno Valley is whole again: moving water no longer covers the planks. Swimming for light people (`Grid.find` with `swim`).
+- Commands: `cd game && node tests/sim/story.ts` (story rules); `node tests/sim/story.ts all north` (one way out on every level); `ONLY=swim: node tests/sim/rules.ts 0`; `npx playwright test tests/story.spec` (write `.spec`, because "story" alone also matches the folder name).
+- Scripts won mission 1 by all four ways on Easy and Normal. On Hard the bridge and the north ford lost with a careless script; the cellar and the south ford won. Nobody has played it by hand yet.
+- Every measurement comes from a very busy Mac, not a school Chromebook.
+- December 25: the owner's painted faces, icons, story map and mission 1 painting are in the game. Swimming has its own pictures (front crawl, treading water), seen by day and night in the running game.
+- December 25: combined with the public version (mouse controls, Zahran's palace, website). GitHub serves the repository as it is, so the website copy must be rebuilt with `node ../tools/web/build.mjs` before a push.

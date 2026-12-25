@@ -128,3 +128,18 @@
 ## Old forts, December 24, night
 **Confirmed by the owner:** fortresses that can be occupied; they are yours only with people inside; if those die or the enemy captures it, it becomes theirs; loot nearby such as coins, turned-over caravans and wagons.
 **Chosen while building, open to change:** a switch called Old forts; one or two pairs, each pair equally far from both towns; room for 12; walls cannot be broken, but every hit wounds somebody inside; wagon 100 wood and 50 gold, caravan 100 food and 100 gold, chest 150 gold.
+
+## Story Mode, December 24, night
+**Confirmed by the owner:** eight missions that end on a cliffhanger; the goal is told, never the way; names as in `story/`.
+**Chosen while building, open to change:** a Story plaque on the home page, because the seven old buttons are part of the painting; mission 1 has no building, no treasury and no purse; three levels (Easy, Normal, Hard); medals once won stay won; one checkpoint is kept, at the river; story battles give no records and no experience. Mission 1 numbers differ from the plan: see the end of `story/missions/1-the-burning-town.md`.
+**Bridge on Arno Valley:** the moving water was drawn over the planks in every mode. The water now leaves them free (`deck` in `land.ts`).
+
+## Swimming, December 24, night
+**Confirmed by the owner:** swimming, with its animation.
+**Chosen while building, open to change:** villagers, militia, spearmen, archers and scouts swim across water up to 45 m wide when they are told to walk. In the water they move at 42% of their speed, cannot fight, and can be shot. An attack order still takes the bridge. The King, armour, riders, wagons and engines cannot swim, so bridges, fords and ships keep their use. The computer's people do not swim yet.
+
+## Public on GitHub (December 24, 2026)
+The owner chose to keep the GitHub repository and its website public: https://iron-renaissance.github.io/ . This replaces the earlier "keep source private" rule for this repository only. Never upload secrets, the art backup folder or vault notes. Ask before publishing anywhere else.
+
+## Mouse controls (December 24, 2026)
+Owner's request: hold the left or right button and drag to move the view, scroll to zoom. A right click without dragging is still an order, given when the button is let go. The selection box is Shift + drag. Settings: 'Left drag selects soldiers' and 'Two fingers move the map' bring the old behaviour back; both are off at first.

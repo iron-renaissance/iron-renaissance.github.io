@@ -16,6 +16,7 @@ const DYES: Record<string, Dye> = {
   // spare colours, worn only when two sides would look alike
   ice: { h: 200, s: .26, v: 1.5, css: '#c4dbe8' },
   amber: { h: 44, s: 1.14, v: 1.6, css: '#f0bd2c' },
+  sea: { h: 170, s: 1.05, v: 1.02, css: '#1f9c86' },
   gold: { h: 44, s: 1.08, v: 1.5, css: '#e3b233' },
   black: { h: 230, s: .16, v: .44, css: '#34343c' },
 }
@@ -23,7 +24,8 @@ const DYES: Record<string, Dye> = {
 export interface Livery { id: string; css: string }
 const wearing = (id: string): Livery => ({ id, css: DYES[id]?.css ?? '#2f63c8' })
 /** Colours of both sides, yours first. Look-alikes are told apart: against Astravale, Norhald wears ice blue; against Solmere, Jinhai wears amber; a twin kingdom wears gold or black. */
-export function liveries(s: { me?: string; rival?: string }): [Livery, Livery] {
+export function liveries(s: { me?: string; rival?: string; mode?: string }): [Livery, Livery] {
+  if (s.mode === 'Story') return [wearing('sea'), wearing('black')] // Arno, and the Greycloaks
   const me = kingdomId(s.me, 0), foe = kingdomId(s.rival, 1); if (me === foe) return [wearing(me), wearing(me === 'sun' || me === 'dragon' ? 'black' : 'gold')]
   const kit = (a: string, b: string) => wearing(a === 'bear' && b === 'star' ? 'ice' : a === 'dragon' && b === 'sun' ? 'amber' : a); return [kit(me, foe), kit(foe, me)]
 }

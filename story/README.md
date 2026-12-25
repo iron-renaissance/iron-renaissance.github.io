@@ -48,7 +48,7 @@ Fair, small and never pointed out. A player who notices them feels clever.
 ## What makes each mission different
 | # | Name | Kingdom | Map in the game | The thinking part | Clock |
 |---|---|---|---|---|---|
-| 1 | [The Burning Town](missions/1-the-burning-town.md) | Arno | Arno Valley | Which way out? No building, 20 soldiers | Sunrise, 9 min |
+| 1 | [The Burning Town](missions/1-the-burning-town.md) | Arno | Arno Valley | Which way out? No building, 20 soldiers | Sunrise, 6 min |
 | 2 | [Three Horns](missions/2-three-horns.md) | Norhald | Stone Pass | Three gaps, enough wood for one and a half. Is the horn lying? | Sunrise, 14 min |
 | 3 | [The Price of Paper](missions/3-the-price-of-paper.md) | Zahran | Serpent Canyon | You need gold, not a victory. The robbers learn your habits | A rising price |
 | 4 | [The King Who Was Not There](missions/4-the-king-who-was-not-there.md) | Astravale | Twin Lakes | A detective puzzle. Lucan hides somewhere new every time | Two wrong guesses, then 6 min |

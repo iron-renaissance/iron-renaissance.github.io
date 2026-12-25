@@ -3,6 +3,7 @@ import { BUILDS, UNITS } from './data.ts'
 import { BURROWS, HUBS, REACH, TURNS, isAngled } from './sim.ts'
 import type { End, Piece, World } from './sim.ts'
 import type { Renderer } from './render.ts'
+import { prefs } from './store.ts'
 
 /** What lies on the map, in a few words. */
 export const FIND: Record<string, string> = { crate: 'Lost supplies: walk up to take 200 of what you have least', tent: 'Lost soldiers: walk up and three join you', lootcart: 'Wrecked wagon: walk up to take 100 wood and 50 gold', caravan: 'Tipped caravan: walk up to take 100 food and 100 gold', chest: 'Chest of coins: walk up to take 150 gold', well: 'Healing well: people beside it get better' }
@@ -12,11 +13,11 @@ export interface Host { world: World; r: Renderer; say(m: string, bad?: boolean)
 export const FORMS = ['Box', 'Line', 'Column', 'Wedge', 'Loose']
 
 export class Input {
-  groups: number[][] = Array.from({ length: 10 }, () => []); mx = 0; my = 0; inside = false; private keys = new Set<string>(); private down: { x: number; y: number; b: number; drag: boolean; cx: number; cy: number } | null = null; private lastClick = { t: 0, id: 0 }; private lastGroup = { n: -1, t: 0 }; private ghostKey = ''; private touch = new Map<number, [number, number]>(); private off = new AbortController(); private h: Host
+  groups: number[][] = Array.from({ length: 10 }, () => []); mx = 0; my = 0; inside = false; private keys = new Set<string>(); private down: { x: number; y: number; b: number; drag: boolean; cx: number; cy: number; /** draws a selection box instead of pulling the map */ box?: boolean } | null = null; private lastClick = { t: 0, id: 0 }; private lastGroup = { n: -1, t: 0 }; private ghostKey = ''; private touch = new Map<number, [number, number]>(); private off = new AbortController(); private h: Host; private roll = { t: 0, side: false }; /** Some computers send their menu event after the button is let go: that is not a second order. */ private lastRight = -1e9
   constructor(h: Host, el: HTMLElement) {
     this.h = h
     const o = { signal: this.off.signal }, on = <K extends keyof HTMLElementEventMap>(k: K, f: (e: HTMLElementEventMap[K]) => void) => el.addEventListener(k, f, { ...o, passive: false })
-    on('pointerdown', e => this.press(e)); on('contextmenu', e => { e.preventDefault(); if (!this.down || this.down.b !== 2) this.right(e) }); on('wheel', e => this.wheel(e))
+    on('pointerdown', e => this.press(e)); on('contextmenu', e => { e.preventDefault(); if (performance.now() - this.lastRight > 600 && this.down?.b !== 2) this.right(e) }); on('wheel', e => this.wheel(e))
     addEventListener('pointermove', e => this.move(e), o); addEventListener('pointerup', e => this.release(e), o); addEventListener('pointercancel', () => { this.down = null; h.r.box = null; this.touch.clear() }, o); document.addEventListener('pointerleave', () => { this.inside = false }, o)
     addEventListener('keydown', e => this.key(e), o); addEventListener('keyup', e => this.keys.delete(e.code), o); addEventListener('blur', () => { this.keys.clear(); this.down = null; h.r.box = null }, o)
   }
@@ -27,18 +28,19 @@ export class Input {
 
   private press(e: PointerEvent) {
     if (this.h.busy()) return; (document.activeElement as HTMLElement | null)?.blur?.(); this.mx = e.clientX; this.my = e.clientY; if (e.pointerType === 'touch') { this.touch.set(e.pointerId, [e.clientX, e.clientY]); if (this.touch.size === 2) { this.down = null; this.h.r.box = null; return } }
-    const b = e.button === 0 && e.ctrlKey ? 2 : e.button; if (b === 2) { this.down = { x: this.mx, y: this.my, b: 2, drag: false, cx: 0, cy: 0 }; this.right(e); return }
-    this.down = { x: this.mx, y: this.my, b, drag: false, cx: this.h.r.cam.x, cy: this.h.r.cam.y }
+    const b = e.button === 0 && e.ctrlKey ? 2 : e.button; if (b === 2) { this.down = { x: this.mx, y: this.my, b: 2, drag: false, cx: this.h.r.cam.x, cy: this.h.r.cam.y }; return }
+    this.down = { x: this.mx, y: this.my, b, box: b === 0 && e.shiftKey !== prefs.boxes, drag: false, cx: this.h.r.cam.x, cy: this.h.r.cam.y }
   }
   private move(e: PointerEvent) {
     this.inside = true; if (this.touch.has(e.pointerId) && this.touch.size === 2) { const a = [...this.touch.values()], d0 = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]), m0 = [(a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2]; this.touch.set(e.pointerId, [e.clientX, e.clientY]); const b = [...this.touch.values()], d1 = Math.hypot(b[0][0] - b[1][0], b[0][1] - b[1][1]), m1 = [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2], r = this.h.r; r.zoom(d1 / Math.max(1, d0), m1[0], m1[1]); r.cam.x -= (m1[0] - m0[0]) / r.cam.z; r.cam.y -= (m1[1] - m0[1]) / r.cam.z; return }
     this.mx = e.clientX; this.my = e.clientY; const d = this.down; if (!d) return; if (Math.hypot(this.mx - d.x, this.my - d.y) > 6) d.drag = true; if (!d.drag) return
-    if (d.b === 1) { this.h.r.cam.x = d.cx - (this.mx - d.x) / this.h.r.cam.z; this.h.r.cam.y = d.cy - (this.my - d.y) / this.h.r.cam.z } else if (d.b === 0 && !this.h.mode) this.h.r.box = { x0: d.x, y0: d.y, x1: this.mx, y1: this.my }
+    if (d.b > 0 || !d.box && !this.h.mode) { document.body.dataset.cursor = 'pull'; this.h.r.cam.x = d.cx - (this.mx - d.x) / this.h.r.cam.z; this.h.r.cam.y = d.cy - (this.my - d.y) / this.h.r.cam.z } else if (!this.h.mode) this.h.r.box = { x0: d.x, y0: d.y, x1: this.mx, y1: this.my }
   }
   private release(e: PointerEvent) {
-    this.touch.delete(e.pointerId); const d = this.down, { r, world: W } = this.h; this.down = null; const box = r.box; r.box = null; if (!d || d.b !== 0 || this.h.busy()) return; const m = this.h.mode
+    this.touch.delete(e.pointerId); const d = this.down, { r, world: W } = this.h; this.down = null; if (d?.b === 2) { this.lastRight = performance.now(); if (!d.drag) this.right(e); return } const box = r.box; r.box = null; if (!d || d.b !== 0 || this.h.busy()) return; const m = this.h.mode
     if (m) { this.useMode(d, e.shiftKey); return }
-    if (box) { const x0 = Math.min(box.x0, box.x1), x1 = Math.max(box.x0, box.x1), y0 = Math.min(box.y0, box.y1), y1 = Math.max(box.y0, box.y1), in_ = W.s.units.filter(u => { if (u.team || u.in) return false; const [x, y] = r.toScreen(u.x, u.y, 1); return x > x0 && x < x1 && y > y0 && y < y1 }), folk = in_.some(u => u.t === 'villager'), army = in_.filter(u => u.t !== 'villager' && !(folk && u.t === 'king')); const pick = army.length ? army : folk ? in_.filter(u => u.t === 'villager') : in_; if (pick.length || !e.shiftKey) this.select(pick.map(u => u.id), e.shiftKey); if (pick.length) this.h.sound('click'); return }
+    if (!box && d.drag) return
+    if (box) { const add = prefs.boxes && e.shiftKey, x0 = Math.min(box.x0, box.x1), x1 = Math.max(box.x0, box.x1), y0 = Math.min(box.y0, box.y1), y1 = Math.max(box.y0, box.y1), in_ = W.s.units.filter(u => { if (u.team || u.in) return false; const [x, y] = r.toScreen(u.x, u.y, 1); return x > x0 && x < x1 && y > y0 && y < y1 }), folk = in_.some(u => u.t === 'villager'), army = in_.filter(u => u.t !== 'villager' && !(folk && u.t === 'king')); const pick = army.length ? army : folk ? in_.filter(u => u.t === 'villager') : in_; if (pick.length || !add) this.select(pick.map(u => u.id), add); if (pick.length) this.h.sound('click'); return }
     const id = r.pick(W, this.mx, this.my), u = W.uid.get(id), b = W.bid.get(id), now = performance.now(); if (u && !u.team && (now - this.lastClick.t < 380 && this.lastClick.id === id || e.altKey)) { this.select(W.s.units.filter(o => { if (o.team || o.in || o.t !== u.t) return false; const [x, y] = r.toScreen(o.x, o.y); return x > 0 && y > 0 && x < r.W && y < r.H }).map(o => o.id), e.shiftKey); this.lastClick.t = 0; return } this.lastClick = { t: now, id }
     if (u || b) { if (e.shiftKey && u && !u.team) { r.selected.has(id) ? r.selected.delete(id) : r.selected.add(id); this.h.changed() } else this.select([id]); this.h.sound('click') } else if (W.nodeId.has(id)) { const n = W.nodeId.get(id)!; if (!e.shiftKey) this.select([]); this.h.say(n.k === 'find' ? FIND[n.v] : `${n.k === 'beast' ? n.v[0].toUpperCase() + n.v.slice(1) : n.k === 'tree' ? 'Timber' : n.k[0].toUpperCase() + n.k.slice(1) + ' deposit'} · ${Math.ceil(n.amt)} left`) } else if (!e.shiftKey) this.select([])
   }
@@ -71,7 +73,11 @@ export class Input {
     const host = t && !t.team && W.holdOf(id) ? id : b && !b.team && W.holdOf(id) ? id : 0; if (host) { const go = us.filter(i => i !== host && W.canEnter(W.uid.get(i)!, host)); if (go.length) { W.order(go, { k: 'enter', id: host }, q); this.mark(t?.x ?? b!.x, t?.y ?? b!.y, 0x7fd0ff); return } }
     W.moveGroup(us, x, y, 'move', this.h.form, q); this.mark(x, y, 0x9dff7a)
   }
-  private wheel(e: WheelEvent) { e.preventDefault(); if (this.h.busy()) return; const r = this.h.r; if (e.ctrlKey) { r.zoom(Math.exp(-e.deltaY * .011), e.clientX, e.clientY); return } const mouse = e.deltaMode === 1 || e.deltaX === 0 && Math.abs(e.deltaY) >= 80 && Math.abs(e.deltaY) % 20 < .01; if (mouse) r.zoom(e.deltaY > 0 ? .88 : 1.136, e.clientX, e.clientY); else { r.cam.x += e.deltaX / r.cam.z; r.cam.y += e.deltaY / r.cam.z } }
+  private wheel(e: WheelEvent) { e.preventDefault(); if (this.h.busy()) return; const r = this.h.r; if (e.ctrlKey) { r.zoom(Math.exp(-e.deltaY * .011), e.clientX, e.clientY); return } // a wheel turns in clicks: big round steps, or on a Mac multiples of 4.000244. Fingers glide in small whole steps
+    const dy = Math.abs(e.deltaY), clicks = dy / 4.000244, wheel = e.deltaMode === 1 || e.deltaX === 0 && (dy >= 80 && dy % 20 < .01 || dy % 1 > 0 && Math.abs(clicks - Math.round(clicks)) < .002), now = performance.now(), g = this.roll
+    if (now - g.t > 180) g.side = Math.abs(e.deltaX) > dy * 1.3; g.t = now // a swipe keeps doing what it started as
+    if (wheel) r.zoom(e.deltaY > 0 ? .88 : 1.136, e.clientX, e.clientY); else if (g.side || prefs.swipe) { r.cam.x += e.deltaX / r.cam.z; r.cam.y += e.deltaY / r.cam.z } else r.zoom(Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * .0035), e.clientX, e.clientY)
+  }
 
   private key(e: KeyboardEvent) {
     const h = this.h, W = h.world, t = e.target as HTMLElement; if (/INPUT|SELECT|TEXTAREA/.test(t.tagName)) return; if (e.code === 'Space') { e.preventDefault(); if (t instanceof HTMLButtonElement) t.blur(); if (!e.repeat) h.pause(); return } if (h.busy()) { if (e.code === 'Escape') h.cmd('Escape'); return } this.keys.add(e.code)
@@ -115,8 +121,9 @@ export class Input {
   }
   frame(dt: number) {
     const h = this.h, r = h.r, sp = 900 * dt / Math.max(.5, r.cam.z), K = this.keys; if (h.busy()) { r.hover = 0; return } if (K.has('ArrowLeft')) r.cam.x -= sp; if (K.has('ArrowRight')) r.cam.x += sp; if (K.has('ArrowUp')) r.cam.y -= sp; if (K.has('ArrowDown')) r.cam.y += sp; if (K.has('Equal')) r.zoom(1 + dt * 1.6); if (K.has('Minus')) r.zoom(1 - dt * 1.6)
-    if (h.edge && this.inside && document.hasFocus()) { if (this.mx < 5) r.cam.x -= sp; if (this.mx > innerWidth - 6) r.cam.x += sp; if (this.my < 5) r.cam.y -= sp; if (this.my > innerHeight - 6) r.cam.y += sp }
-    const over = document.elementFromPoint(this.mx, this.my) === r.app.canvas; r.hover = over && !this.down?.drag ? r.pick(h.world, this.mx, this.my) : 0; const m = h.mode, t = h.world.uid.get(r.hover) ?? h.world.bid.get(r.hover); document.body.dataset.cursor = m ? 'aim' : (t?.team === 1 || (q => q?.k === 'beast' && !q.dead)(h.world.nodeId.get(r.hover))) && this.units().length ? 'attack' : ''
+    const over = document.elementFromPoint(this.mx, this.my) === r.app.canvas
+    if (h.edge && this.inside && !(this.down?.drag && !r.box && !h.mode) && document.hasFocus()) { const n = over ? 16 : 5; if (this.mx < n) r.cam.x -= sp; if (this.mx > innerWidth - n - 1) r.cam.x += sp; if (this.my < n) r.cam.y -= sp; if (this.my > innerHeight - n - 1) r.cam.y += sp }
+    r.hover = over && !this.down?.drag ? r.pick(h.world, this.mx, this.my) : 0; const m = h.mode, t = h.world.uid.get(r.hover) ?? h.world.bid.get(r.hover); if (!(this.down?.drag && !r.box && (this.down.b > 0 || !h.mode))) document.body.dataset.cursor = m ? 'aim' : (t?.team === 1 || (q => q?.k === 'beast' && !q.dead)(h.world.nodeId.get(r.hover))) && this.units().length ? 'attack' : ''
     if (m?.k === 'build') { const b = r.toWorld(this.mx, this.my), a = this.down?.drag ? r.toWorld(this.down.x, this.down.y) : null, key = `${m.t}${m.rot}${Math.round(b[0] * 2)},${Math.round(b[1] * 2)}${a?.join()}${m.from?.x},${m.from?.y},${h.world.s.tick >> 3}`; if (key !== this.ghostKey) {
       this.ghostKey = key; if (m.from?.id && !h.world.bid.has(m.from.id)) m.from = undefined; const p = over ? this.plan(m, a, b) : { list: [] }, start = a ? h.world.anchor(a[0], a[1]) : m.from; r.showGhost(p.list, start && (BUILDS[m.t].line || HUBS.includes(m.t)) ? { ...start, reach: REACH } : undefined); this.bill(m, p)
     } } else this.tag.hidden = true
