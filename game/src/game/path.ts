@@ -21,6 +21,8 @@ export class Grid {
   /** Water a swimmer may cross: 1 when wet. How far the search has swum without touching ground, and whether the last path has water in it. */
   wet = new Uint8Array(N * N); private far = new Float32Array(N * N); swam = false
   private g = new Float32Array(N * N); private from = new Int32Array(N * N); private seen = new Uint32Array(N * N); private done = new Uint32Array(N * N)
+  /** Cells the last search looked at: what it cost. */
+  work = 0; private mark = new Uint32Array(N * N); private marks = 0
   private stamp = 0; private heap = new Int32Array(N * N * 4); private key = new Float32Array(N * N * 4); private hn = 0
 
   open(c: number, team: number) { return c >= 0 && this.base[c] === 1 && (this.occ[c] === 0 || this.gate[c] === team + 1) }
@@ -37,6 +39,17 @@ export class Grid {
     h[i] = c; q[i] = k; return top
   }
 
+  /** How near to the goal anybody from outside can come. Ground around it that is walled in, or no ground at all, does not count. `from` is known to lie outside. */
+  private nearest(goal: Rect, reach: number, from: number, pass: (c: number) => boolean) {
+    const m = ++this.marks, { mark } = this, R = 40, cx = (goal.x0 + goal.x1) / 2, cy = (goal.y0 + goal.y1) / 2, l: [number, number][] = [], x0 = Math.floor(goal.x0 - R), x1 = Math.ceil(goal.x1 + R), y0 = Math.floor(goal.y0 - R), y1 = Math.ceil(goal.y1 + R); if (cx - cx || cy - cy) return reach
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const c = cell(x + .5, y + .5), d = rectDist(x + .5, y + .5, goal); if (c >= 0 && d <= R && pass(c)) l.push([d, c]) }
+    l.sort((a, b) => a[0] - b[0]); let left = 12000
+    for (const [d, c] of l) { if (mark[c] === m) continue; const q = [c]; mark[c] = m; let out = false
+      for (let i = 0; i < q.length && !out; i++) { const k = q[i]; if (k === from || --left < 0) { out = true; break } for (const e of [k + 1, k - 1, k + N, k - N]) if (e >= 0 && e < N * N && mark[e] !== m && pass(e)) { mark[e] = m; q.push(e) } }
+      if (out) return Math.max(reach, d) }
+    return reach
+  }
+
   /** Path from a point to within `reach` of a rectangle. With `breach`, structures cost extra instead of blocking. */
   find(sx: number, sy: number, goal: Rect, reach: number, team: number, breach = false, cap = 110000, swim = false): number[] | null {
     let s = cell(sx, sy); if (s < 0) return null
@@ -44,6 +57,8 @@ export class Grid {
     const hx = (c: number) => { const x = c % N - HALF + .5, y = (c / N | 0) - HALF + .5; return rectDist(x, y, goal) }, K = 1.35 // a slightly greedy search is several times faster and the result is smoothed anyway
     g[s] = 0; from[s] = -1; seen[s] = st; this.push(s, hx(s) * K); let best = s, bd = hx(s), n = 0, end = -1
     while (this.hn && n++ < cap) {
+      // a long search asks once whether the goal can be reached at all, and is content with the nearest place if not
+      if (n === 5000 && !breach) { reach = this.nearest(goal, reach, s, pass); if (bd <= reach) { end = best; break } }
       const c = this.pop(); if (done[c] === st) continue; done[c] = st
       const d = hx(c); if (d < bd) { bd = d; best = c }
       if (d <= reach) { end = c; break }
@@ -58,7 +73,7 @@ export class Grid {
         if (seen[e] !== st || q < g[e] - 1e-4) { seen[e] = st; g[e] = q; from[e] = c; far[e] = run; this.push(e, q + hx(e) * K) }
       }
     }
-    if (end < 0) end = best
+    this.work = n; if (end < 0) end = best
     const cs: number[] = []; for (let c = end; c >= 0; c = from[c]) cs.push(c)
     cs.reverse(); const pts = cs.map(c => [c % N - HALF + .5, (c / N | 0) - HALF + .5]); if (breach) return pts.flat()
     // where the way goes through water, corners are only cut within the water or within the land

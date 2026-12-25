@@ -139,6 +139,9 @@ B_NEW = dict(camp='forester_camp', treehouse='treehouse', works='workshop_mill',
 Z_NEW = dict(zh1='z_house', zh3='z_house2', ztc1='z_hall1', ztc2='z_hall2', ztc3='z_hall3', ztc4='z_hall4', ztc5='z_hall5')  # Zahran's own houses and halls
 B_NEW.update(Z_NEW)
 B_NEW.update(lootcart='lootcart', caravan='caravan', chest='chest', fortold='fortress__abandoned')
+def supplies():
+    """The lost supplies on the map, twice as sharp as the layout. Packed with: pack.py -- add:land:a_supplies"""
+    ground_sheet('a_supplies', [('crate', 'supplies', 0, 1)], ppm=HOUSE)
 def zahran():
     """Zahran's own buildings: finished, then the building stages and the ruin."""
     for k, n in Z_NEW.items(): ground_sheet(f'z_{k}', [(f'{k}.azure', n, 0, 1)], ppm=HOUSE); print('ZAHRAN', k, flush=True)

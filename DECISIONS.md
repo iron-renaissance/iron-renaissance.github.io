@@ -153,3 +153,14 @@ Owner: finished work that passed its tests goes to the public GitHub repository 
 
 ## Rival armies that find nobody (December 25, 2026)
 **Chosen while building, open to change:** an army that reaches a guessed place and finds nobody goes on to the nearest building its King knows of, or searches unseen land. Fewer than four stragglers walk home. Beginner is unchanged. This makes the rival a little more active from Easy up.
+
+### Kingdom powers, set by battles (December 25, 2026)
+Each power is meant to be worth about 5% more soldiers in the field. Solmere and Norhald get a little less there because they also build or train faster. This replaces the first numbers, which were guesses. Tunable, in `rivals.ts`.
+- Solmere: builds 20% faster, buildings 15% stronger, soldiers 6% more health. Astravale: 12% more range, archers and gunners hit 12% harder. Zahran: cavalry 15% faster, hits 15% harder.
+- Norhald: trains 20% faster, foot soldiers 7% more health. Jinhai: engines fire 8% faster (wider blasts dropped: far too strong). Valmora: spearmen 10% more health, healing 30% better.
+
+### Goals nobody can reach (December 25, 2026)
+A soldier sent onto a building walks up to it. If a place is closed off, he goes as near as he can. Soldiers without bows strike a mine when the miner inside cannot be reached.
+
+### Story Mode leaves the menu, new things come first (owner, December 25, 2026)
+The owner wants Story Mode out of the game for now, mission 1 included, with everything kept. The home page has no Story button; `/?story` brings it back for work and tests. The other kingdoms' own buildings (C2) are a big job for later. New things come first: weather and night, heroes, own machines, spies, daily challenge and medals (order suggested, the owner may change it).

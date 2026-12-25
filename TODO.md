@@ -9,30 +9,32 @@ Signs: `[x]` done and checked, `[~]` started, `[ ]` not started.
 - [x] A1. River crossings look like real shallow water: ragged sandbanks, stones on the bed, drifting light. Seen in the game on Twin Isles, Four Rivers and Winding River
 - [x] A2. 15 new maps drawn. The last 13 were each loaded and looked at in the game at laptop size (own town, one telling place), checked for fairness (`tools/maps/check.mjs`) and played for 16 minutes by script on December 25. Not played by hand
 - [x] A3. All 106 browser tests pass (53 at 1366x768, 53 at 1920x1080), December 25, evening
-- [ ] A4. Better boats, wagons and machines (half drawn; needs review and 2x size)
-- [ ] A5. Sharper people and buildings when zoomed in
-- [ ] A6. Blurry rock on hills
-- [ ] A7. Ruins and animals checked up close
+- [ ] A4. Better boats, wagons and machines (half drawn in commit 3eedb3a; needs review and 2x size). This now includes A5: these 25 are all that is still drawn at half sharpness
+- [~] A5. Sharper people and buildings when zoomed in: measured on December 25, all soldiers (1.9x) and buildings (1.5x to 2x) are already sharp at the closest zoom on a normal screen. Left: boats, wagons, machines (A4) and the broken pieces of wall
+- [x] A6. Blurry rock on hills: cracks and layers on all 21 maps (`tools/maps/rock.mjs`). Six of the 8 older maps looked at in the game on December 25, good; Four Lakes and Long Water only by file
+- [~] A7. Ruins and animals up close: wagon, caravan, chest, tent, well, sheep, cow and the fort towers beside them looked at in the game on December 25, good; the supply crate was blurry and was drawn again. Left: deer, old stone ruins
 - [x] A8. Red versions of hospital, academy, glider tower and ballista tower: seen beside the blue ones in the game
 - [x] A9. Map list on the New Game page: all 21 maps show a picture; seen at 1366x768 and 1920x1080
-- [ ] A10. Speed measured again on a quiet Mac, also the short stalls seen in simulated matches
+- [~] A10. Short stalls in simulated matches fixed on December 25: worst step 5.2 s before, 0.03 to 0.18 s after, in 10 to 20 minute battles. Left: frame speed measured on a school Chromebook
 - [ ] A11. Score all 200 parts of REVIEW.md again; redo everything under 9.3
 - [ ] A12. Full report with pictures: what was fixed, why, how, what is fine now, what was not checked
 
+**Order after A (December 25):** B6 weather and night, B7 heroes, B3 own machines, C3 spies, D6 and D7 daily challenge and medals. A4 boats and machines are drawn in between.
+
 ## B. New rules (each one a switch, off by default)
-- [~] B1. Kingdom powers: switch and six powers work. Left: prove by simulated battles that all six are equally strong
+- [~] B1. Kingdom powers: switch and six powers work. Battles with sides swapped (`tests/sim/powers.ts`) set each power to 3.4% to 5.4% more soldiers in the field. Left: faster building and training (Solmere, Norhald) cannot be measured there and are a guess
 - [x] B2. Mill power (switch): seen in the game, 7 rule checks
 - [ ] B3. Crafting: build your own machine from a body, a weapon and an extra
 - [x] B4. Clues (switch): Kings leave footprints for 2.5 minutes, seen in the game, 4 rule checks
 - [x] B5. Brave King (switch): banner seen in the game, 5 rule checks
 - [ ] B6. Weather and night
 - [ ] B7. Heroes: a named general with two abilities
-- [~] B8. Lost things (switch): supplies, lost soldiers, healing wells, equally far from both towns. Seen in the game, 5 rule checks on 5 maps. Left: look at the bigger crate
+- [~] B8. Lost things (switch): supplies, lost soldiers, healing wells, equally far from both towns. Seen in the game, 5 rule checks on 5 maps. The crate was drawn again and seen in the game on December 25
 - [x] B9. Old forts (switch): two to four empty fortresses a battle, yours only while people are inside; every hit wounds somebody inside, the last one out or dead loses it. Wrecked wagon, tipped caravan and chest of coins beside each. The computer takes them too. Seen in the game, 10 rule checks, placed on 7 maps
 
 ## C. New people and kingdoms
 - [~] C1. Zahran first, then show the owner. Done and seen in the game: own small house, large house, all five town halls and their half-built stages. Left: icons in the side panel, camel rider, curved-sword guard, caravan court
-- [ ] C2. Then Solmere, Astravale, Norhald, Jinhai, Valmora. Same strength, proven by simulated battles
+- [ ] C2. **Later, a big job of its own (owner, December 25).** Then Solmere, Astravale, Norhald, Jinhai, Valmora. Same strength, proven by simulated battles
 - [ ] C3. Spies with a timer above the head
 - [x] C4. Decoy King: bought at the town hall from level 2, one at a time; looks like the King to the enemy. Seen in the game, 5 rule checks
 - [ ] C5. Rivals who build ships and walls
@@ -43,7 +45,7 @@ Signs: `[x]` done and checked, `[~]` started, `[ ]` not started.
 - [x] D2. King Hunt: catch the King, walk him home, he can be won back. Seen from start to finish in the game, 8 rule checks, 2 simulated battles
 - [x] D2b. XP for the enemy King (owner, December 24): killed 100, surrounded 200, brought home 400. Shown at the end and on the Profile page. Seen in the game, 11 rule checks
 - [x] D3. Castle Siege: walled castle, attack or defend, 20 minutes. Seen in the game, 6 rule checks on 7 maps, 4 complete test sieges: careful play wins on Normal, careless play loses, Hard is hard
-- [~] D4. **Set aside by the owner on December 25: only mission 1 for now.** Story Mode, missions 1 and 2 first (story/README.md). Mission 1 is online since December 25: story map, start and swimming seen on the live page; not yet played by hand from start to end. All pictures for missions 1 to 8 are in `art/incoming/story/`. Mission 2 is half built and untested on the local branch `help-mission2`
+- [~] D4. **Taken out of the menu by the owner on December 25, mission 1 too.** All files stay; `/?story` opens it. Before that: only mission 1. Story Mode, missions 1 and 2 first (story/README.md). Mission 1 is online since December 25: story map, start and swimming seen on the live page; not yet played by hand from start to end. All pictures for missions 1 to 8 are in `art/incoming/story/`. Mission 2 is half built and untested on the local branch `help-mission2`
 - [ ] D5. Story missions 3 to 8 and the Iron Ox (set aside, later)
 - [ ] D6. Daily challenge
 - [ ] D7. Medals

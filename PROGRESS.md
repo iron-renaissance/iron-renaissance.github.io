@@ -118,3 +118,15 @@ $BL -b --factory-startup -P pack.py           # Writes game/public/art
 - `cd game && MARCH=1 node tests/sim/play.ts Conquest 16 Normal <map file>`: one battle on each map, both sides fought. It showed rival soldiers standing about for over a minute after they found nobody where their King had guessed. They now take the nearest building he knows of or search on; fewer than four walk home; on Beginner they still rest. Three rule checks: `ONLY='found nobody search' node tests/sim/rules.ts 0`.
 - Single steps of the simulation took up to 0.5 s, twice 1.5 to 2 s, on a busy Mac. That is A10 on the to-do sheet and still open.
 - 300 rule checks, the story checks and all 106 browser tests pass. The tests ran against `npx vite --port 5410` with `GAME_URL=http://127.0.0.1:5410`, which needs no built copy on a full disk.
+
+#### December 25, late: short freezes gone, soldiers no longer wait at mines
+- Cause of the freezes: soldiers sent onto a building looked for a way to a spot inside it, found none, and searched the whole map twice, each of them. The same 11-minute battle on Green Plains: worst step 5182 ms before, 12 ms after; 71 s of computing before, about 1 s after (part of that is a calmer Mac). Now such a goal means "up to that building", a long search asks once whether its goal can be reached (`Grid.nearest`), and costly searches use up more of each step's allowance.
+- Soldiers without bows no longer wait outside a quarry for the miner inside. They strike the quarry.
+- Checks: `ONLY='costs little'` and `ONLY='cannot be reached with' node tests/sim/rules.ts 0`. Ten 20-minute battles on five maps: nobody stuck.
+- **Git and iCloud:** with a full disk, iCloud moves files of `~/Desktop/Iron Renaissance/.git` off the Mac faster than they can be read back, and git hangs. A complete copy of that folder now lies outside iCloud in `~/iron-renaissance-git`. Use it with `git --git-dir="$HOME/iron-renaissance-git" --work-tree=<folder>`.
+
+#### December 25, night: equal powers, new crate, sharp rock on all maps
+- **Powers were not equal.** `node tests/sim/powers.ts 48 <kingdom>` lets a King's usual army fight the same army without the power, sides swapped, and finds how many more soldiers make it even. Before: Jinhai 21%, Norhald 4%, Astravale and Zahran 3%, Solmere and Valmora about 1%. After: Valmora 5.4%, Astravale 5.0%, Zahran 4.9%, Jinhai 4.6%, Norhald 3.7%, Solmere 3.4%. The last two are lower on purpose, because they also build or train faster. What that is worth was not measured.
+- **Bug fixed:** Valmora's spearmen never got their extra health. The rules file spearmen under infantry, so `hp_pike` was read by nobody.
+- **Supply crate** drawn again (`supplies` in `loot.py`; `sprites.py -- supplies`, then `pack.py -- add:land:a_supplies`).
+- **Rock:** `tools/maps/rock.mjs` was run on the 8 older maps too.

@@ -134,7 +134,7 @@ export class World {
   add(team: number, k: string) { return this.mods[team]?.['+' + k] ?? 0 }
   tech(team: number, k: string) { return this.s.teams[team].tech[k] ?? 0 }
   private grp(t: string) { const c = UNITS[t].cls; return c === 'pike' ? 'infantry' : c }
-  maxHp(u: { t: string; team: number; rk: number }) { const g = this.grp(u.t); return UNITS[u.t].hp * (g === 'worker' || g === 'royal' ? 1 : this.mul(u.team, 'hp_all')) * this.mul(u.team, 'hp_' + g) * (u.t === 'king' ? this.mul(u.team, 'king') : 1) * (1 + u.rk * .12) * (UNITS[u.t].boss ? 1 + Math.max(0, this.s.wave.n - 10) * .05 : 1) }
+  maxHp(u: { t: string; team: number; rk: number }) { const g = this.grp(u.t); return UNITS[u.t].hp * (g === 'worker' || g === 'royal' ? 1 : this.mul(u.team, 'hp_all')) * this.mul(u.team, 'hp_' + g) * (UNITS[u.t].cls === 'pike' ? this.mul(u.team, 'hp_pike') : 1) * (u.t === 'king' ? this.mul(u.team, 'king') : 1) * (1 + u.rk * .12) * (UNITS[u.t].boss ? 1 + Math.max(0, this.s.wave.n - 10) * .05 : 1) }
   bMax(t: string, team: number, tier = 1) { return BUILDS[t].hp * (t === 'tc' ? 1 + (tier - 1) * .5 : 1) * this.mul(team, 'hp_building') * (1 + .25 * this.tech(team, 'masonry')) }
   range(t: string, team: number) { const d = UNITS[t] ?? BUILDS[t]; return (d.range ?? 0) * (d.proj ? this.mul(team, 'range') * (1 + .1 * this.tech(team, 'ballistics')) : 1) }
   /** What a delivered load is worth. The computer's share follows its level. */
@@ -493,10 +493,12 @@ export class World {
   private route(u: Unit, goal: Rect, reach: number): boolean {
     if (u.rp > 0 && u.path) return true; if (this.budget <= 0) return !!u.path
     if (UNITS[u.t].fly) { u.path = [Math.max(goal.x0, Math.min(goal.x1, u.x)), Math.max(goal.y0, Math.min(goal.y1, u.y))]; u.pi = 0; u.br = false; u.rp = .5; return true }
+    // a place inside a building means: up to that building
+    if (goal.x0 === goal.x1 && goal.y0 === goal.y1 && !UNITS[u.t].naval && (u.o?.k === 'amove' || u.o?.k === 'move') && !this.grid.openAt(goal.x0, goal.y0, u.team)) { const b = this.bid.get(this.grid.occ[cell(goal.x0, goal.y0)]); if (b) { goal = this.solid(b); reach = Math.max(reach, 1.6) } }
     const G = this.water(u), g = u.o?.g, swim = this.swims(u) && (!!u.swim || u.o?.k === 'move'), sh = g && !u.swim ? this.shared.get(g) : undefined
     if (sh && Math.hypot(sh.x - u.x, sh.y - u.y) < 16 && sh.p.length >= 4 && G.los(u.x, u.y, sh.p[0], sh.p[1], u.team)) { u.path = sh.p.slice(0, -2); const cx = (goal.x0 + goal.x1) / 2, cy = (goal.y0 + goal.y1) / 2; if (reach < 1) u.path.push(cx, cy); else u.path.push(sh.p[sh.p.length - 2], sh.p[sh.p.length - 1]); u.pi = 0; u.br = sh.br; u.rp = 6; return true }
-    this.budget--; let p = G.find(u.x, u.y, goal, reach, u.team, false, undefined, swim), br = false; u.ford = swim && G.swam || undefined; const e = p && p.length ? rectDist(p[p.length - 2], p[p.length - 1], goal) : 99
-    if (e > reach + 2.5 && u.t !== 'villager' && !UNITS[u.t].naval && (u.team === 1 || u.o?.k !== 'move')) { this.budget -= 2; const q = this.grid.find(u.x, u.y, goal, reach, u.team, true, 150000); if (q) { p = q; br = true } }
+    this.budget--; let p = G.find(u.x, u.y, goal, reach, u.team, false, undefined, swim), br = false; this.budget -= G.work / 12000 | 0; u.ford = swim && G.swam || undefined; const e = p && p.length ? rectDist(p[p.length - 2], p[p.length - 1], goal) : 99
+    if (e > reach + 2.5 && u.t !== 'villager' && !UNITS[u.t].naval && (u.team === 1 || u.o?.k !== 'move')) { this.budget -= 2; const q = this.grid.find(u.x, u.y, goal, reach, u.team, true, 150000); this.budget -= this.grid.work / 12000 | 0; if (q) { p = q; br = true } }
     if (e > reach + 2.5 && !br && !u.team && !UNITS[u.t].naval && u.o) this.shutIn(u, goal, reach)
     if (!p) return false; u.path = p; u.pi = 0; u.br = br; u.rp = 5 + this.rnd() * 3; if (g && u.o?.k === 'amove') this.shared.set(g, { x: u.x, y: u.y, p, br }); return true
   }
@@ -579,7 +581,7 @@ export class World {
   private valid(id: number, team: number) { const t = this.uid.get(id); if (t) return t.hp > 0 && t.team !== team && this.spots(team, t); const b = this.bid.get(id); return !!b && b.team !== team && !b.ruin }
   private acquire(u: Unit, blds: boolean) {
     const d = UNITS[u.t]; if (u.t === 'villager') return; let best = 0, bs = 1e9; const R = u.hold ? this.range(u.t, u.team) + 1 : Math.max(d.sight * .8, this.range(u.t, u.team) + 2)
-    this.around(u.x, u.y, R, (o, q) => { if (o.team === u.team || o.hp <= 0 || o.hid || o.still || o.bound !== undefined || o.t === 'king' && (this.s.teams[o.team].grip ?? 0) > 0 && !u.hold || UNITS[o.t].fly && !d.proj || (UNITS[o.t].naval || o.swim) && !d.proj || !this.spots(u.team, o)) return; const c = UNITS[o.t].cls, v = d.vs?.[c] ?? 1, s = q / v + (c === 'worker' ? 5 : 0) + (o.id === u.tg ? -2.5 : 0) + (c === 'royal' ? -1 : 0); if (d.vs?.building && c !== 'siege' && d.engine && !d.proj) return; if (s < bs) { bs = s; best = o.id } })
+    this.around(u.x, u.y, R, (o, q) => { if (o.team === u.team || o.hp <= 0 || o.hid || o.still || o.bound !== undefined || o.t === 'king' && (this.s.teams[o.team].grip ?? 0) > 0 && !u.hold || UNITS[o.t].fly && !d.proj || (UNITS[o.t].naval || o.swim) && !d.proj || !d.proj && o.t === 'villager' && this.grid.occ[cell(o.x, o.y)] && !this.grid.openAt(o.x, o.y, u.team) /* at work inside a mine: no blade reaches him, so the mine itself is struck */ || !this.spots(u.team, o)) return; const c = UNITS[o.t].cls, v = d.vs?.[c] ?? 1, s = q / v + (c === 'worker' ? 5 : 0) + (o.id === u.tg ? -2.5 : 0) + (c === 'royal' ? -1 : 0); if (d.vs?.building && c !== 'siege' && d.engine && !d.proj) return; if (s < bs) { bs = s; best = o.id } })
     if (!best && (blds || u.team === 1 || u.hold)) for (const b of this.s.blds) if (b.team !== u.team && !b.ruin && !b.still && this.aware(b, u.team)) { const q = rectDist(u.x, u.y, this.solid(b)); if (q > R || (isWall(b.t) || b.t === 'spikes') && !(d.engine && q < 6)) continue; const s = q + (BUILDS[b.t].dmg ? -4 : 0) + 6; if (s < bs) { bs = s; best = b.id } }
     if (best && best !== u.tg && !(u.br && this.bid.has(u.tg))) { u.tg = best; u.path = null; u.rp = 0 }
   }

@@ -7,13 +7,16 @@ test.setTimeout(120_000)
 const run = <T>(page: Page, js: string) => page.evaluate(`(() => { const b = ir.battle, W = b.world, S = W.s, k = W.king(0); ${js} })()`) as Promise<T>
 const ready = (page: Page) => page.waitForFunction(() => (window as any).ir?.battle?.world?.s.time > .05, null, { timeout: 90_000 })
 const shot = (page: Page, name: string) => process.env.SHOTS ? page.screenshot({ path: `${process.env.SHOTS}/${name}-${page.viewportSize()!.width}.png` }) : Promise.resolve()
-const open = async (page: Page) => { await page.goto('/'); await page.getByRole('button', { name: /^Story/ }).click(); await expect(page.locator('.lands .pin')).toHaveCount(1) }
+const open = async (page: Page) => { await page.goto('/?story'); await page.getByRole('button', { name: /^Story/ }).click(); await expect(page.locator('.lands .pin')).toHaveCount(1) }
 const begin = async (page: Page) => { await open(page); await page.getByRole('button', { name: 'Begin Mission' }).click(); await ready(page) }
 /** Puts a unit somewhere at once, in map coordinates. */
 const put = (u: number, v: number) => `const [x, y] = [(${u} - ${v}) * Math.SQRT1_2, (${u} + ${v}) * Math.SQRT1_2]; k.x = k.gx = x; k.y = k.gy = y; k.o = null; k.path = null;`
 
+test('the home page has no Story button for now', async ({ page }) => {
+  await page.goto('/'); await expect(page.getByRole('button', { name: 'New Game' })).toBeVisible(); await expect(page.getByRole('button', { name: /^Story/ })).toHaveCount(0)
+})
 test('the story map opens the first mission and shows its goal, clock and speech', async ({ page }) => {
-  await page.goto('/'); await shot(page, 'home'); await open(page); await page.waitForTimeout(700); await shot(page, 'chapter')
+  await page.goto('/?story'); await shot(page, 'home'); await open(page); await page.waitForTimeout(700); await shot(page, 'chapter')
   await expect(page.locator('.lands .pin:enabled')).toHaveCount(1); await page.getByRole('button', { name: 'Easy' }).click(); await expect(page.getByRole('button', { name: 'Easy' })).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: 'Begin Mission' }).click(); await ready(page); expect(await run(page, 'return S.setup')).toMatchObject({ mode: 'Story', mission: 1, map: 'Arno Valley', difficulty: 'Easy' })
   await expect(page.locator('#hud .orders')).toContainText('Bring King Henry to the boat'); await expect(page.locator('.sclock')).toContainText(/Sunrise in\s*7:\d\d/) // only Easy has more than six minutes; a slow computer may read it late

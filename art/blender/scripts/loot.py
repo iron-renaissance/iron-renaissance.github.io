@@ -48,3 +48,9 @@ def _(A):
         with b.at((0, .50, .74), (-68, 0, 0)):  # the lid, thrown back
             b.surf(lambda u, v: Vector(((v - .5) * 1.5, .48 - math.cos(math.pi * u) * .48, math.sin(math.pi * u) * .34)), 10, 2, 'wood'); [b.surf(lambda u, v, x=x: Vector((x + (v - .5) * .13, .48 - math.cos(math.pi * u) * .50, math.sin(math.pi * u) * .37)), 10, 1, 'brass') for x in (-.66, 0, .66)]; [b.prism([(-math.cos(math.pi * i / 10) * .48, math.sin(math.pi * i / 10) * .34) for i in range(11)], .05, 'wood', (x, .48, 0), (90, 0, 90)) for x in (-.73, .73)]
     coins(b, .3, -1.05, 0, .75, 70, .16); coins(b, -1.15, -.4, 0, .4, 22); b.sack((-1.2, .35, .02), .3, 30); b.lathe((1.25, -.2, .02), [(.16, 0), (.05, .06), (.05, .22), (.17, .30), (.2, .5), (.18, .5), (.15, .32), (.01, .3)], 'gold', 14)
+
+
+@asset('supplies', 'props', 'Lost supplies')
+def _(A):
+    b = A.part(); b.crate((0, .25, .02), 1.0, 12); b.crate((1.05, .0, .02), .72, -20); b.crate((.05, .2, 1.03), .62, 38); b.barrel((-.95, -.05, .02), .34, .9)
+    b.sack((.45, -.85, .02), .3, 25); b.sack((-.2, -.95, .02), .27, 80); b.sack((1.35, -.75, .02), .24, 140); b.planks((-1.0, 1.05, .02), 2, 1.3, 65); [b.tuft(x, y, 0, .28, 12, .14) for x, y in ((-1.5, .3), (1.8, .3), (.4, 1.3))]
