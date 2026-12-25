@@ -128,9 +128,11 @@ FINE = 54  # sharper than the 36 the game is laid out in, so trees stay crisp wh
 HOUSE = 72; HW = 5300  # finished buildings are twice as sharp as the layout
 LINES = dict(palisade='palisade_wall', wall='stone_wall', spikes='wooden_spikes', palgate='palisade_gate', gate='stone_gate')
 def chunks(q, n): return [q[i:i + n] for i in range(0, len(q), n)]
+B_LATE = ('hospital', 'academy', 'glider', 'ballista')  # their red pictures came later, on a sheet of their own, so the older sheets stay as they are
+def late(): ground_sheet(f'b_{F}_late', [(f'{k}.{F}', B_AZ[k], 0, 1) for k in B_LATE], ppm=HOUSE, maxw=HW)
 def builds():
     for i, c in enumerate(chunks([k for k in B_AZ if F == 'azure' or k in B_CR], 9)): ground_sheet(f'b_{F}_{i}', [(f'{k}.{F}', B_AZ[k], 0, 1) for k in c], ppm=HOUSE, maxw=HW)
-    if F != 'azure': return
+    if F != 'azure': late(); return
     ground_sheet('b_mill', [(f'windmill{i}.azure', 'windmill', 0, 1 + i * 4) for i in range(1, 6)], ppm=HOUSE, maxw=HW)
 PH = (('build0', 's1'), ('build1', 's2'), ('build2', 's3'), ('build3', 's4'), ('ruin', 's0'), ('wreck', 'sx'))
 B_NEW = dict(camp='forester_camp', treehouse='treehouse', works='workshop_mill', cathedral='domed_cathedral', guildhall='guildhall', lodge='outpost', keep='fortress', guardhq='royal_guard_hq', hillcastle='hill_castle', orchard='orchard_plot', dock='fishing_docks', smelter='smelter', training='training_grounds', tunnel='tunnel_mouth', residence='residential_block', quarters='military_quarters', forge='royal_forge', platform='archer_platform', cauldron='oil_cauldron', alchemist='alchemist', observatory='observatory', lighthouse='lighthouse', university='royal_academy')
@@ -161,6 +163,16 @@ def craft():
     """Boats and flying machines: no ground shadow; oars pull and wings beat."""
     for k, (n, fr) in CRAFT.items(): ground_sheet(f's_{F}_{k}', [(f'{k}.{F}.idle0.{r}', n, th, 1) for r, th in enumerate(DIRS)] + [(f'{k}.{F}.walk{i}.{r}', n, th, f) for i, f in enumerate(fr) for r, th in enumerate(DIRS)], plane='hold' if k in ('barge', 'galley', 'fishboat', 'cog', 'fireship', 'diver', 'ketch') else 'none')
 FLYERS = ('balloon', 'ornithopter', 'skyscrew', 'firekite', 'airship', 'trooper', 'bomber')
+OXP = 48  # the Iron Ox is as long as a barn: drawn a third sharper than the ground is laid out
+def ox(what='roll,open,wreck', r=None):
+    """Story mission 8. walk: rolling, one spoke gap in four steps; open: plates folded out, the winding wheels turning; wreck."""
+    D5 = [(i, th) for i, th in enumerate(DIRS) if r is None or i in r]
+    if 'roll' in what: ground_sheet('o_roll', [(f'ox.azure.walk{i}.{r}', 'iron_ox', th, 1, None, D(9 * i)) for i in range(4) for r, th in D5], ppm=OXP)
+    if 'open' in what: ground_sheet('o_open', [(f'ox.azure.open{i}.{r}', 'iron_ox_open', th, 1, None, D(9 * i)) for i in range(4) for r, th in D5], ppm=OXP)
+    if 'wreck' in what: ground_sheet('o_wreck', [(f'ox.azure.wreck0.{r}', 'iron_ox_wreck', th, 1) for r, th in D5], ppm=OXP)
+def oxlook():
+    """A quick look: LOOK=asset,asset DIR=0,1 PPMX=36, one step each."""
+    ground_sheet('o_look', [(f'{n}.{r}', n, DIRS[r], 1) for n in os.environ.get('LOOK', 'iron_ox').split(',') for r in map(int, os.environ.get('DIR', '0,1').split(','))], ppm=int(os.environ.get('PPMX', 48)))
 def broken():
     """Three break-down stages cut from the real models. One side is rendered; the game recolours the team cloth for the other."""
     st = {**B_AZ, **B_NEW}
