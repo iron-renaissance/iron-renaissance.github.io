@@ -1,0 +1,1 @@
+RAW=/private/tmp/claude-501/s/039755393271/scratchpad/raws MAPRAW=/private/tmp/claude-501/s/039755393271/scratchpad/rawm nice -n 5 /Applications/Blender.app/Contents/Resources/5.3/python/bin/python3.13 "~/Desktop/Iron Renaissance/art/blender/scripts/pack.py" -- "$@" 2>&1 | grep -E "ATLAS|MAP|SOIL|WAIT|Error|line |EMPTY"

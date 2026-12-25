@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test'
 
-const baseURL = 'http://127.0.0.1:4173'
+/** GAME_URL=http://localhost:5326 tests a copy that is already being served. Without it the built game is served on 4173. */
+const own = process.env.GAME_URL, baseURL = own || 'http://127.0.0.1:4173'
 export default defineConfig({
   testDir: './tests',
   workers: 1,
@@ -13,5 +14,5 @@ export default defineConfig({
     { name: 'laptop', use: { viewport: { width: 1366, height: 768 } } },
     { name: 'desktop', use: { viewport: { width: 1920, height: 1080 } } },
   ],
-  webServer: { command: 'npm run preview', url: baseURL },
+  webServer: own ? undefined : { command: 'npm run preview', url: baseURL },
 })

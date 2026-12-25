@@ -6,3 +6,125 @@
 - Map names and options in the prototype are examples. Saved configurations are distinct from eventual match snapshots. No live leaderboards yet.
 - Keep the strategy view. No first-person takeover or elaborate climate simulation. Solo minigames are optional. Power choices occur between rounds. Boss rewards expire. King rules remain provisional.
 - Use the active design before “Design archive” for specifics and performance targets. Earlier tools, names, mockups and proposals do not override these decisions.
+
+## Recorded with the Blender asset set (December 22, 2026)
+**Requested by Ruben**
+- Every character, building, vehicle, ship, crop, mine and terrain piece is modelled in Blender, with realism and soldier-to-building proportions close to Cossacks 3 and Red Alert 3. Those games are inspiration only; nothing is copied.
+- Avoid nails and similar small studs unless they clearly improve the design.
+
+**Conflict resolved provisionally**
+- The RTS master prompt describes modern roles such as power plants, tanks and aircraft. This file fixes one Renaissance era. The roles are therefore period inventions: waterwheel (power), smelter (refinery), command wagon (mobile headquarters), turtle engine and war wagon (armour), glider, ornithopter, war kite and balloon (air), and diving boat (submarine). Magical bosses in the design archive were not modelled.
+
+**Proposals awaiting approval**
+- Three liveries: azure rook, crimson eagle and lagoon anchor, with their specialist units.
+
+## Recorded with the playable battle (December 22, 2026)
+**Requested by Ruben**
+- Walking, working and dying animation for everyone, mines people enter, construction phases, and collapse at any phase.
+- Shelters for the King that grow with the ages, land, river and air transport, more flying machines, tunnels and cannon animation.
+- Both sides start in darkness. A place brightens only while someone of yours is there. People can cross forest unseen.
+- Many icons, and a popup saying what each building is for.
+
+**Chosen while building, open to change**
+- In-game art is rendered from the Blender models to sprite sheets at 36 pixels a metre, seen from five directions and mirrored for the rest.
+- The minimap sits bottom left. The Map size option is gone because each map has one size.
+- Sheltering in the hall is allowed from the start, so the King is never without cover.
+- The aerial screw and airship go beyond the machines in the original design. They follow Renaissance drawings and stay late-game.
+- Costs, health, tunnel length (110 m) and hiding distance (5.5 m, 13 m for foresters) are first-pass numbers.
+
+**Requested by Ruben, later the same day**
+- A working tutorial, more content shown with its unlock level, and levels that cost resources.
+- Build and train as much as the player can pay for. No building or queue limits.
+- Action-driven medieval music, more ships, flyers and other transport.
+- A build menu like Red Alert's, showing what each building unlocks. The layout idea is the inspiration; its art and icons are original.
+
+**Chosen while building, open to change**
+- Population is still limited by houses. The rival stops at 220 people to keep the game smooth.
+- Placing a building on trees fells them and gives a little wood.
+- Until a unit has art of its own, it borrows the closest existing figure (`KIN` in `render.ts`).
+
+**Requested by Ruben, later again on December 22**
+- The King has health, a purse, a forest escape, and can lose by being surrounded.
+- Animals must be useful as food or go, and must not stand inside buildings or crops.
+- More maps where rock and mountains block sides, so walls matter.
+- Better faces only, leaving the rest of the figures as they are.
+- A cleaner screen: design only, no change to how the game plays. A two-finger click puts away a picked building.
+
+**Chosen while building, open to change**
+- King: 650 health. Purse starts at 200, grows slowly, holds 250 per level. Loyal guards cost 75, a new hall 200.
+- Four or more enemies around him with too few defenders capture him in 9 seconds. A fallen hall loses 30% of the treasury; a King inside escapes to the nearest forest.
+- A King left without a hall for 3 minutes risks being betrayed: his position is shown to the rival now and then.
+- Meat: sheep 100, cow 220, deer 130.
+- The interface dropped its brass corner knobs and wood grain. Command buttons carry their names, and orders show only the current task.
+- Portraits are taken at eye level so faces show. Battlefield figures keep the game's camera.
+
+## Money and admin panel, December 23
+**Asked for by the owner**
+- Much more money and resources coming in.
+- Small admin commands to control money and similar things, opened with the code 0.
+
+**Chosen while building, open to change**
+- Each load your side delivers is worth 2.5 times as much; the rival's is worth 1.5 times. Deposits still shrink by the plain amount, so they last. This tilts normal matches towards the player.
+- The town hall pays 1 gold a second per kingdom level and each house 0.12. The rival gets 60% of that.
+- Standard start is 800 food, 900 wood, 500 stone, 500 gold and 200 iron. Numbers are `SUPPLY`, `YIELD` and `TAX` in `game/src/game/data.ts`.
+- The code is a convenience lock, not security: anyone reading the page's script can find it. Matches where a command was used stay off the leaderboard. Switches are stored in the save.
+
+## Exploring the dark, December 23
+**Asked for by the owner:** soldiers explore the dark parts of the map, open them when they go there, and the land does not close again when they leave.
+
+**Chosen while building, open to change:** explored land stays at full brightness. Enemy soldiers there are still only seen while one of your people or buildings is near, so ambushes and a hidden King keep working. The small map shades unwatched land lightly.
+
+## Guard, blocked paths and secret passages, December 24
+**Asked for by the owner:** soldiers can be told to guard a place or building; a message when everything is blocked, saying which wall to demolish; secret passages and tunnels so either side can move unseen.
+
+**Chosen while building, open to change:**
+- Guards meet enemies within about 20 m of what they guard, never chase far, and walk back to their posts.
+- Tunnels existed before, but both ends could be seen. Now each end is hidden from the other side until a soldier comes within 8 m (scout 15 m, lookout building 18 m) or sees somebody climb out. The owner of the tunnel is told when it is found.
+- Digging distance raised from 110 m to 200 m, for both sides, so a tunnel can reach the other town. The mountain bases are about 300 m apart.
+- Royal Keeps and Hill Castles can dig a secret passage. "Slip away" sends everyone inside out through it.
+- Asked for by the owner: your own people underground are shown as small shadows with dots, on the ground and on the small map. The other side never sees them. The King's dot is gold.
+- The rival King digs too, except on Beginner. Part of some attacks comes up behind the player's town. If his tunnel is found he gives it up and digs another.
+
+## Extra rules, December 24, evening
+**Asked for by the owner:** new rules are switches, off by default, so the normal game stays the same. Mill power, Brave King, different starting deposits, a retreat horn, a battle graph, more enemy kinds in the waves.
+
+**Chosen while building, open to change:**
+- All switches sit on one "Extra rules" row of the New Game page.
+- Mill power: Windmill makes 6, Inventor's Watermill 10. Siege Workshop and Glider Tower need 4 each, Royal Forge and Royal Academy 3, Cannon Tower 2. Short of power they run at the share they get; under a third they stop. Everything else never needs power.
+- New deposits: both towns get the same deposits at the same distance, turned or mirrored.
+- Survival: fire kites from wave 12 and bombers from wave 17, one at first.
+
+## King Hunt, December 24, evening
+**Confirmed by the owner:** King Hunt is one of the five modes; the captured King is brought home, with a last chance to rescue him; clues are a switch; the decoy King is bought by the player; Quick Battle is a button.
+
+**Chosen while building, open to change:**
+- (Replaced the same evening by the owner's XP rule below: a King can be killed again.)
+- He walks slowly to the captor's town hall while soldiers of that side are with him. Outnumber them for about 5 seconds and he is free. Left alone he slips away after 10 seconds.
+- The computer King buys a decoy at level 2 and hides in the forest himself. He does this only in King Hunt.
+- Decoy: 80 food, 120 gold, one at a time, in every mode.
+- Footprints stay two and a half minutes. Decoys leave them too.
+- Quick Battle: random finished map and rival, a village and ten soldiers each, full stores, no peace first. The choices on the page stay as they were.
+
+## XP for the enemy King, December 24, night
+**Confirmed by the owner:** bringing the enemy King home gives more XP than killing him. Order: killing < surrounding < bringing him home.
+
+**Chosen while building, open to change:**
+- 100, 200 and 400 XP. A new level every 500 XP. Kept on this computer. No XP with admin help or in the tutorial.
+- Conquest pays 100 or 200. Bringing him home is only in King Hunt.
+- With the King as prisoner, a button ends the battle at once for 200 XP. Walking him home pays 400, but he can be freed on the way.
+- King Hunt: right click takes him alive, Attack (A) and a click kills him. In every mode, soldiers who surround a King stop hitting him unless they were ordered to attack him.
+
+## Castle Siege, December 24, night
+**Confirmed by the owner:** Castle Siege is one of the five modes.
+
+**Chosen while building, open to change:** the player attacks or defends. Eight towers, stone walls, two gates and a small town stand from the start. The other side starts with 24 soldiers, two rams and two catapults. The castle wins if it holds for 20 minutes after the peace; it falls with its hall or its King. Taking or holding it pays 200 XP.
+
+**Castle Siege balance, same night:** the first version could not be won by the attacker. Now 34 soldiers, three rams, two catapults and two trebuchets attack 24 defenders at Normal (12 at Beginner, 36 at Expert), and a computer's castle feeds at most 50 people.
+
+## Lost things, December 24, night
+**Confirmed by the owner:** things to find on the map, as a switch.
+**Chosen while building, open to change:** eight things in pairs, equally far from both towns: two pairs of supplies (200 of what you have least), one pair of tents (three soldiers join), one pair of healing wells (they stay and heal both sides).
+
+## Old forts, December 24, night
+**Confirmed by the owner:** fortresses that can be occupied; they are yours only with people inside; if those die or the enemy captures it, it becomes theirs; loot nearby such as coins, turned-over caravans and wagons.
+**Chosen while building, open to change:** a switch called Old forts; one or two pairs, each pair equally far from both towns; room for 12; walls cannot be broken, but every hit wounds somebody inside; wagon 100 wood and 50 gold, caravan 100 food and 100 gold, chest 150 gold.

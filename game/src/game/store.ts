@@ -1,0 +1,24 @@
+/** Preferences, battle saves and personal records, kept only in this browser. */
+import type { Setup, State } from './sim.ts'
+export interface Prefs { mode: 'Conquest' | 'Survival' | 'King Hunt' | 'Castle Siege'; map: string; difficulty: string; supply: string; speed: string; motion: boolean; volume: number; music: number; edge: boolean; tips: boolean; prep: number; town: number; open: boolean; me: string; rival: string; band: number; limit: number; talk: boolean; powers: boolean; mills: boolean; fresh: boolean; brave: boolean; clues: boolean; finds: boolean; forts: boolean; siege: 'Attack' | 'Defend' }
+export interface Save { when: number; label: string; s: State; cam: [number, number, number]; groups: number[][] }
+export interface Record_ { mode: string; map: string; difficulty: string; win: boolean; wave: number; time: number; when: number; xp?: number }
+const get = <T>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) ?? '') as T } catch { return d } }
+const put = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); return true } catch { return false } }
+export const prefs: Prefs = { mode: 'Conquest', map: 'Arno Valley', difficulty: 'Normal', supply: 'Standard', speed: 'Normal', motion: true, volume: .6, music: .35, edge: false, tips: true, prep: 5, town: 1, open: false, me: 'star', rival: 'sun', band: 0, limit: 200, talk: true, powers: false, mills: false, fresh: false, brave: false, clues: false, finds: false, forts: false, siege: 'Attack', ...get<Partial<Prefs>>('irPrefs', {}) }
+export const keep = () => put('irPrefs', prefs)
+/** Slot 0 is the autosave, 1 to 3 are the player's. */
+export const readSave = (i: number) => { const s = get<Save | null>('irSave' + i, null); return s?.s?.v === 2 ? s : null }
+/** Battles from before the maps grew cannot be opened any more. They are left where they are. */
+export const oldSaves = () => [0, 1, 2, 3].some(i => { const v = get<Save | null>('irSave' + i, null)?.s?.v as number | undefined; return v !== undefined && v < 2 })
+export const writeSave = (i: number, s: Save) => put('irSave' + i, s)
+export const dropSave = (i: number) => { try { localStorage.removeItem('irSave' + i) } catch { /* private mode */ } }
+export const latest = () => [0, 1, 2, 3].map(i => ({ i, s: readSave(i) })).filter((q): q is { i: number; s: Save } => !!q.s).sort((a, b) => b.s.when - a.s.when)
+export const records = () => get<Record_[]>('irRecords', [])
+/** All XP ever won on this computer. A new level every 500. */
+export const xp = () => get<number>('irXp', 0)
+export const addXp = (n: number) => put('irXp', xp() + n)
+export const level = (n = xp()) => Math.floor(n / 500) + 1
+export const addRecord = (r: Record_) => put('irRecords', [...records(), r].slice(-60))
+export const clock = (t: number) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`
+export const title = (s: Setup) => `${s.mode} · ${s.map} · ${s.difficulty}`

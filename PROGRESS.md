@@ -1,13 +1,12 @@
 # Progress and roadmap
 ## Available now
-A standalone menu with embedded artwork, local configuration slots, mode previews, sample Academy and Codex content and menu preferences. Open prototype/Iron-Renaissance.html directly in a browser. No server is required. No live battle, real match saves or competitive backend exists.
+A playable solo match in `game/`: Conquest against a rival kingdom and Survival against waves, reached through the menu (New Game, mode, Begin Battle). The standalone menu prototype still opens on its own at prototype/Iron-Renaissance.html. There is no multiplayer or online leaderboard.
 
 ## Next milestones
-1. Verify local tools, initialize the private game workspace and smoke tests. Record commands and versions below.
-2. After setup review, build one meadow with camera controls, group selection, pathfinding and twelve villagers. Test reassignment and repeated gathering.
-3. Add housing, food, timber, timed construction, barracks, archers and a wall.
-4. Test one raid, king evacuation, repairs, three Council choices and saving mid-battle. Evaluate optional archery separately.
-5. Profile increasing unit counts on target hardware. Expand into both V1 modes and integrate production menus. See the design for full scope.
+1. Play several full matches by hand and tune balance. Current costs, health and rival timings are a first pass.
+2. Test on a real school Chromebook. Every measurement so far comes from a busy Mac.
+3. Review the models listed under known limits in ASSETS.md.
+4. Decide on the proposals in DECISIONS.md.
 
 ## Session log
 Append date, changes, tests, results, blockers, commands and the next action after each session.
@@ -35,3 +34,67 @@ npm run dev      # Empty canvas at http://127.0.0.1:5173/
 ```
 
 Stop the server with Control-C. To inspect the built canvas, run `npm run build && npm run preview` in game and visit http://127.0.0.1:4173/. Test screenshots are local in game/test-results/.
+
+### December 22, 2026 — Playable battle
+
+**Rules** (`game/src/game/sim.ts`, `data.ts`): fixed 20 steps a second, no drawing code, saves as plain data. Villagers gather, build and repair. Miners walk into the mine, dig out of sight and come out loaded. Builders hammer, walk round the site and haul timber or stone. Buildings have four construction phases and can be destroyed during any of them. The King can shelter in the hall, Royal Lodge, Royal Keep, Royal Guard Hall or Hill Castle. Royal wagons, barges, balloons and aerial screws carry people. War galleys, fire kites, ornithopters and airships fight. Tunnel Works dig a hidden passage of up to 110 m. People on foot vanish under trees until they fight or an enemy comes close.
+
+**Darkness** applies to both sides. The rival only knows what its own people have seen, and sends a scout to find the player's town. Places seen before stay on the map but dim when nobody is there.
+
+**Interface**: every building button has a purpose icon and a popup with its use, cost and numbers. Pointing at anything on the battlefield names it. Unclaimed deposits are marked on the ground and the minimap.
+
+**Build list** (`sidebar.ts`): always on the right, with tabs for buildings, soldiers, machines, ships and flyers. Each building lists the people, machines and upgrades it unlocks. Each unit shows where it is made and what it still needs ("Needs Stables", "Unlocks at level 3"). Units can be ordered without selecting a building, and the least busy workshop takes the order.
+
+**Levels and content**: five kingdom levels that cost resources, shown on one page. There are no building or queue limits; houses set the population. Added 13 soldiers and engines, 8 ships, flyers and wagons, and 9 buildings.
+
+**Tutorial** (`tutorial.ts`): 13 guided steps from War Academy, playable from start to finish.
+
+**Music** (`music.ts`): original score made in code, with plucked strings, horns, pipe and war drums. It speeds up in battle. Checked by measurement only, not by ear.
+
+**Rival**: moves workers off resources it has plenty of. On Normal it reached level 2 at 6 to 7 minutes and level 3 at about 13 on Arno Vale and Twin Lakes.
+
+**Fixed while testing**: an empty map picture that stopped Twin Lakes from loading, almost no room for farms among trees (builders now fell them), soldiers snagging on river corners, music stopping on an invalid note, slow rival site searches.
+
+#### Commands
+
+```sh
+cd game
+npm run dev                                   # Game at http://127.0.0.1:5173/
+npm run check                                 # Types, build, then browser tests
+node tests/sim/rules.ts                       # Focused rule checks, under a minute
+node tests/sim/play.ts Conquest 9             # Scripted match without a screen: mode, minutes, difficulty, map
+```
+
+Art, from `art/blender/scripts` (`FACTION=crimson` for the rival, `RESUME=1` skips finished sheets, `SPP` sets quality):
+
+```sh
+BL=/Applications/Blender.app/Contents/MacOS/Blender
+RESUME=1 SPP=12 $BL -b --factory-startup -P sprites.py -- units builds icons craft siege air extra beasts phases
+$BL -b --factory-startup -P pack.py           # Writes game/public/art
+```
+
+#### Results
+- Rule checks pass. All 9 browser tests pass at 1366×768 and at 1920×1080, including the full tutorial, the build list, saving and loading. The three tutorial tests were rerun at 1366×768 after the last interface change.
+- Script size is 477 kB (160 kB compressed). Twin Lakes started in 3.0 s from a local server.
+- Survival frame times: median 16.7 ms. The slowest 5% were 33.4 ms at 1366×768 and 16.7 ms at 1920×1080, on a Mac that was also rendering. No school Chromebook has been tested.
+- Still rendering when this was written: walls, siege engines, ships, flyers, some newer soldiers and buildings, and the construction phases. Land units and most buildings use stand-ins until then. Ships, flyers and walls have none, so those need checking in play once packed.
+- Not yet checked: a full match played by hand, and how the music sounds.
+
+#### Later on December 22: King, animals, cleaner screen, faces
+- King's health, purse, forest escape and capture; huntable animals; cleaner layout from 424 px wide up; popups in front of all panels; right-click or two-finger click puts away a picked building; narrow-window main menu; new portraits; blue ships and flyers have final art.
+- Checks: rule checks pass. At 1366x768 the 4 tutorial and interface tests and the 6 battle and setup tests pass. The 1920x1080 run has not been repeated since these changes.
+- Three mountain maps (Highcrown Vales, Serpent Canyon, Storm Coast) are designed but not rendered. The menu hides them until `map_<name>.json` exists. Their three tests in `battle.spec.ts` fail until then.
+- Still to render or pack: siege engines, some newer soldiers and buildings, construction phases, red ships and flyers. `sprites.py` renders, `pack.py` packs (one at a time).
+- Next: play the new maps, check phases, collapse, cannon and ships by eye, rerun every test at both sizes.
+
+#### December 23: faster income and admin panel
+- Income raised (see DECISIONS). Admin panel: the ` key, or Battle Menu, then Admin; code 0. Type `gold 5000`, `all 1000`, `set wood 300`, `purse 500`, `level 5`, `spawn knight 10`, `heal`, `clear`, or a switch: `money`, `fast`, `people`, `safe`, `map`.
+- Checks: `cd game && node tests/sim/rules.ts` passes, including new admin and tax rules. The panel was opened by keyboard and used in a live match at 1366x768 with no console errors.
+- All 26 browser tests pass (13 each at 1366x768 and 1920x1080, `npx vite build && npx playwright test`), including the tutorial, saves and the three mountain maps. Median frame time 16.7 ms, slowest 5% 16.7 ms at 1920x1080 but 50.1 ms at 1366x768 (recheck once rendering stops), on a Mac that was also rendering. No school Chromebook tested.
+- Broken-down town halls with simulated fire and smoke are packed and seen in a match. Other broken buildings, torn flyers, new people, red buildings and maps are still rendering.
+- Explored land now stays open and bright. Checked in a live match at 1366x768: a soldier was right-clicked into the dark, the place opened, and it stayed open after they left; no console errors. Rule checks pass. The 26 browser tests were run before this change.
+
+#### December 24, evening: guard, blocked message, secret passages, new maps
+- Guard (G) for every soldier; "Everything is blocked" message with the wall marked; closed gaps where walls meet; secret tunnels for both sides; passages from Keeps and Hill Castles.
+- One group of rule checks alone: `cd game && ONLY=slip node tests/sim/rules.ts 0`. The new rules were also seen in the running game at 1366x768.
+- 15 new maps are designed. Four Rivers is drawn. The others stay out of the menu until their picture and `map_<name>.json` exist.

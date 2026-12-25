@@ -1,0 +1,8 @@
+{
+  "name": "Iron Renaissance",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "postCreateCommand": "cd game && npm ci",
+  "postAttachCommand": "cd game && npm run dev",
+  "forwardPorts": [5173],
+  "portsAttributes": { "5173": { "label": "Play Iron Renaissance", "onAutoForward": "openBrowser" } }
+}

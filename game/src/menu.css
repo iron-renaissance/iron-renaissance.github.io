@@ -1,0 +1,46 @@
+/* Approved menu styling from prototype/Iron-Renaissance.html, scoped to #menu. */
+#menu{color:#f1d6aa;font:28px Georgia,serif;width:1672px;height:941px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--s));background:var(--home) center/cover;overflow:hidden}
+#menu button,#menu select{cursor:pointer;font:inherit;color:inherit}
+#menu button{background:none;border:none;text-shadow:0 2px 3px #000}
+#menu button:focus-visible,#menu select:focus-visible{outline:3px solid #ffe3a1;outline-offset:3px}
+#menu .hit{position:absolute;left:97px;width:401px;height:64px;background:var(--home) -97px var(--y);transition:.15s}
+#menu .hit:is(:hover,:focus-visible){filter:brightness(1.4);transform:translateX(9px)}
+#menu .foot{position:absolute;top:853px;height:51px}
+#menu .foot:hover{border-bottom:2px solid gold}
+#menu aside{position:absolute;left:535px;bottom:85px;background:#100c09ed;padding:17px 25px;border-left:3px solid #bb8844;font-size:24px;pointer-events:none}
+#menu aside:empty{display:none}
+#menu section{position:absolute;inset:0;background:linear-gradient(90deg,#110c0b 0%,#110e0dfc 30%,transparent 44%);animation:enter .2s ease-out}
+#menu section:before{content:'';position:absolute;width:558px;height:289px;background:var(--home)}
+#menu article{position:absolute;top:301px;left:65px;width:483px;text-align:center}
+#menu h2,#menu h1{font-weight:400;letter-spacing:5px;text-transform:uppercase;color:#ffdb96;text-shadow:0 2px 5px black;margin:0 0 25px}
+#menu h2{font-size:34px}
+#menu h1{font-size:44px}
+#menu p{line-height:1.45;color:#e4d2b6;margin:20px 0}
+#menu .key{display:flex;align-items:center;justify-content:center;width:100%;height:65px;margin:14px 0;position:relative;background:linear-gradient(#89412a,#48190f 14%,#642318 55%,#35120b 94%,#a05a2e);border:2px solid #ad8154;box-shadow:inset 0 0 0 4px #30150c,0 5px 8px #070504;clip-path:polygon(0 0,97% 0,100% 20%,100% 80%,97% 100%,0 100%);font-weight:bold}
+#menu .key b{position:absolute;left:2px;width:65px;line-height:57px;color:#261702;background:linear-gradient(120deg,#7c471a,#edc675,#936029);text-shadow:0 1px #fbdb91;border:2px ridge #c3904a}
+#menu .key:hover,#menu .key:focus-visible,#menu .active{background:linear-gradient(165deg,#b17b36,#ffe3a9,#c5914e);text-shadow:0 1px #ffe3a9;color:#29170a}
+#menu .veil{position:absolute;inset:0;background:#050405ae;display:grid;place-items:center;animation:enter .22s}
+#menu dialogue{display:block;width:1270px;padding:42px 55px;background:radial-gradient(ellipse at top,#472d21,#211411 58%,#100b0a);border:5px ridge #996b43;outline:1px solid #ccaa71;outline-offset:-15px;box-shadow:0 10px 70px black;text-align:center}
+#menu small{font-size:22px;color:#cca971;letter-spacing:2px}
+#menu .cols{display:grid;grid-template-columns:1fr 1fr;gap:48px;text-align:left;margin:28px 0}
+#menu .row{display:flex;align-items:center;justify-content:space-between;padding:15px 7px;border-bottom:1px solid #956c4455;gap:15px}
+#menu select,#menu input{background:#160f0d;color:#ffdead;border:1px solid #997449;padding:9px 15px;accent-color:#be773b;font:inherit}
+#menu input[type=checkbox]{height:32px;width:32px}
+#menu nav{display:flex;gap:22px;justify-content:center}
+#menu nav button{max-width:355px}
+#menu canvas{display:block;width:100%;border:4px ridge #ad8858}
+#menu h3{color:#ffdb96;font-weight:400;margin:12px 0}
+#menu .loading{position:absolute;inset:0;background-size:cover}
+#menu .loading nav{position:absolute;bottom:5px;width:100%}
+#menu .loading button{height:50px;margin:6px;max-width:300px;font-size:23px}
+#menu .note{font-size:23px;color:#ccae85}
+#menu.quiet *{animation:none!important;transition:none!important}
+@keyframes enter{from{opacity:.1;transform:translateY(5px)}}
+@media(prefers-reduced-motion:reduce){#menu *{animation:none!important;transition:none!important}}
+#menu .slots{display:grid;gap:4px}#menu .portrait{height:150px;float:right;margin:0 0 10px 20px;background:radial-gradient(#e8cf9c,#b58d54);border:3px ridge #ad8158}#menu .scroll{max-height:560px;overflow:auto;padding-right:12px}#menu .scroll .key{height:52px;margin:8px 0;font-size:23px}#menu .preview{width:100%;height:270px;object-fit:cover;border:4px ridge #ad8858;display:block}#menu dialogue{max-height:900px}#menu table{width:100%;border-collapse:collapse;font-size:24px;text-align:left}#menu td,#menu th{padding:9px;border-bottom:1px solid #956c4455;font-weight:400}#menu th{color:#cca971}#menu input[type=range]{width:280px;padding:0}#menu .bar{position:absolute;left:262px;top:846px;width:1148px;height:34px;background:#0c0a10;display:grid;align-items:center}#menu .bar i{display:block;height:7px;background:linear-gradient(#fff2b0,#ffc22e 40%,#a86208);box-shadow:0 0 14px #ffb52a;width:0;transition:width .25s}#menu .bar:before{content:'';position:absolute;inset:14px 0;border:1px solid #c89a4c}
+
+/* Tall, narrow windows: the button side of the menu fills the width */
+html,body{overflow:clip}
+#menu.tall{left:0;top:0;width:calc(100vw/var(--s));height:calc(100vh/var(--s));transform:scale(var(--s));transform-origin:0 0;background:#0b0807 var(--home) 0 0/1672px 941px no-repeat}
+#menu.tall section{background:linear-gradient(90deg,#110c0b,#110e0dfc)}#menu.tall dialogue{width:auto;margin:0 8px;padding:26px 22px;max-height:calc(100vh/var(--s) - 70px);overflow-y:auto}#menu.tall .cols{grid-template-columns:1fr;gap:14px;margin:14px 0}#menu.tall .veil{grid-template-columns:100%}#menu.tall .preview{width:100%;height:auto}#menu.tall h1{font-size:34px;margin-bottom:12px}#menu.tall .row{padding:9px 4px}#menu.tall p{margin:10px 0;font-size:23px}#menu.tall .scroll{max-height:330px;overflow-y:auto}#menu.tall aside{display:none}
+#menu.tall .preview{height:170px;object-fit:cover}#menu.tall dialogue>nav:last-child{position:sticky;bottom:-26px;background:#150e0b;padding:4px 0 10px;margin:0;gap:12px}#menu.tall dialogue>nav:last-child .key{margin:6px 0}

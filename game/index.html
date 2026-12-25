@@ -3,14 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Iron Renaissance — Renderer check</title>
+  <title>Iron Renaissance: Age of Invention</title>
   <link rel="icon" href="data:,">
+  <link rel="preload" as="image" href="/art/home.jpg">
   <style>
-    body { margin: 0; overflow: hidden; }
-    canvas { display: block; }
+    html{background:#0c0a10}
+    #menu .loading .coming{position:absolute;left:50%;bottom:14%;transform:translateX(-50%);display:grid;grid-template-columns:auto auto;gap:4px 18px;align-items:baseline;padding:14px 26px;min-width:420px;background:#160d07d9;border:1px solid #a87f43;color:#f3dfb8;font-size:22px}
+    #menu .loading .coming b{grid-column:1/-1;font-size:36px;font-weight:400;color:#ffe3a6}
+    #menu .loading .coming em{justify-self:end;font-style:normal;font-variant-numeric:tabular-nums}
   </style>
 </head>
 <body>
+  <div id="stage"></div>
+  <main id="menu"></main>
+  <noscript><p style="color:#f3dfb8;font:20px sans-serif;text-align:center;margin-top:30vh">This game needs JavaScript. Please turn it on and reload the page.</p></noscript>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

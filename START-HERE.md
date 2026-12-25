@@ -1,4 +1,6 @@
 # Iron Renaissance — Age of Invention
+
+**The list of everything still to do is [TODO.md](TODO.md). Read it first and update it after every finished step.**
 Private browser RTS project for Ruben.
 
 1. Extract the entire ZIP. Open the Iron-Renaissance folder as the workspace in Codex.

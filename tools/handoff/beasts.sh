@@ -1,0 +1,1 @@
+cd /private/tmp/claude-501/s/039755393271/scratchpad; env RAW=$PWD/raws SPP=28 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P "~/Desktop/Iron Renaissance/art/blender/scripts/sprites.py" -- beasts 2>&1 | grep --line-buffered -E "SPRITE|Error|JOBFAIL|line "; bash pack2.sh land

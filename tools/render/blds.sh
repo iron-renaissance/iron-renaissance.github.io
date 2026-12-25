@@ -1,0 +1,3 @@
+cd "~/Desktop/Iron Renaissance/art/blender/scripts"; T=/private/tmp/claude-501/s/258409742597/scratchpad; B=/Applications/Blender.app/Contents/MacOS/Blender
+SPP=14 FACTION=azure nice -n 5 $B -b --factory-startup -P sprites.py -- builds trees phases > $T/blds.log 2>&1; SPP=14 FACTION=azure nice -n 5 $B -b --factory-startup -P $T/xb.py >> $T/blds.log 2>&1
+SPP=14 FACTION=crimson nice -n 5 $B -b --factory-startup -P sprites.py -- builds >> $T/blds.log 2>&1; SPP=14 FACTION=crimson nice -n 5 $B -b --factory-startup -P $T/xb.py >> $T/blds.log 2>&1; grep -E "SPRITE|rror" $T/blds.log | cut -c1-120; echo BLDEND

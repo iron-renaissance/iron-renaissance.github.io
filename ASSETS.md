@@ -12,6 +12,31 @@
 
 The loading bars and text are painted into the references. Create separate layers before implementing progress. The terrain images are visual direction only. The detailed design contains the full roster and economy. Still needed are consistent production sprites, animation frames, construction and damage states, terrain tiles, button states, UI icons, music and sound effects.
 
+## Blender production models
+Original procedural models, built by the Python scripts in [art/blender/scripts](art/blender/scripts/). No downloaded meshes, textures or other games' assets are used. The scripts are the source; every `.blend` can be rebuilt from them.
+
+| Library | Contents |
+|---|---|
+| `art/blender/library/<faction>/` | units, cavalry, bosses, buildings, defenses, walls, siege, naval, air, stages (construction, damaged, destroyed), wall_damage, ruins |
+| `art/blender/library/` | Shared nature (including crops), terrain, props and animals, plus kingdom_scene.blend, a walled town under siege |
+| `art/blender/renders/` | Labelled contact sheets for review. Keep out of the production bundle |
+
+Each model is a labelled collection marked as a Blender asset. People share one skeleton and carry animation actions. The faction liveries are azure (rook), crimson (eagle) and lagoon (anchor).
+
+**Scale:** 1 unit is 1 metre and a soldier is about 1.9 m. Landmark buildings are reduced to the soldier-to-building proportions seen in public Cossacks 3 and Red Alert 3 store screenshots. Those proportions were judged by eye and are approximate.
+
+**Detail rule:** nails and rivets appear only where they improve the design: large gates and doors, ship hulls and iron-plated war machines.
+
+The models are detailed render sources, not real-time meshes. `sprites.py` renders them to sheets in `art/blender/sprites_raw/` (local working files) and `pack.py` packs the finished sheets into `game/public/art/`.
+
+**Added for the playable battle (December 22, 2026):** forest pieces (`refs_forest.py`), landmarks from the concept paintings (`refs_landmarks.py`: hill castle, domed cathedral, town hall, glider platform, watermill, repeating ballista, royal wagon, arched bridge, waterfall and others), and `refs_sky.py` (aerial screw, royal airship, tunnel mouth). `stages.py` makes four construction phases, a ruin, and a splintered wreck for sites destroyed while being built.
+
+**Second set (December 22, 2026):** troop glider and bomber balloon (`refs_sky.py`), 13 more soldiers and engines, 9 more buildings, and separate head-and-shoulders portraits (`pt_azure`, `pt_crimson`) for the interface.
+
+**In-game effects without art files:** dust, sparks, smoke, muzzle flash, scorch marks and the falling pieces of a collapsing building are drawn by the game. Interface icons are original line drawings in `game/src/game/icons.ts`.
+
+**Known limits:** the hill castle is slightly over its detail budget with chunky battlements, and the waterfall has a visible base rim. The war kite, balloon and barge glide without moving parts.
+
 ## Early SVG placeholders
 These files are from the earlier concept. Use for testing only. Replace them as final assets are approved.
 
@@ -53,3 +78,8 @@ These files are from the earlier concept. Use for testing only. Replace them as 
 - [watchtower](placeholders/watchtower.svg)
 - [wood](placeholders/wood.svg)
 - [woodland](placeholders/woodland.svg)
+
+## Added December 24, 2026, night
+- `game/public/art/forts*`: old empty fortress, wrecked wagon, tipped caravan, chest of coins. Original, drawn from `art/blender/scripts/loot.py` and `buildings.py`. Loaded only when the Old forts switch is on.
+- `game/public/art/zahran*`: Zahran's houses and town halls. Original, drawn from `art/blender/scripts/zahran.py`. Loaded only when Zahran is in the battle.
+- `game/public/art/*_longwater*`, `*_kings*`: two new maps, Long Water and King's Island.

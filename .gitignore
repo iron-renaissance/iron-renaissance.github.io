@@ -8,3 +8,5 @@ playwright-report/
 test-results/
 *.log
 *.blend1
+art/blender/sprites_raw/
+art/blender/library/

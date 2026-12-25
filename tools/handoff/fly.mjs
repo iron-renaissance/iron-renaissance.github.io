@@ -1,0 +1,2 @@
+import {open} from './drv.mjs'; const {B,p}=await open('Arno Valley',1366,768,'Conquest',`http://127.0.0.1:${process.env.PORT}/`)
+await p.evaluate(()=>{const b=ir.battle,W=b.world,t=W.tc(0);W.seen.fill(1);'balloon airship ornithopter skyscrew firekite trooper bomber'.split(' ').forEach((k,i)=>W.addUnit(k,0,t.x+(i%4)*16-20,t.y+(i>3?16:-6)));b.r.cam.z=.6;b.r.look(t.x+4,t.y+4)}); await p.waitForTimeout(6000); await p.screenshot({path:`shots/${process.argv[2]}.png`}); await B.close()

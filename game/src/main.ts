@@ -1,14 +1,118 @@
-import { Application } from 'pixi.js'
+import './hud.css'
+import { MAPS, RES, UNITS } from './game/data.ts'
+import { Sound, shotSound } from './game/audio.ts'
+import { Input } from './game/input.ts'
+import type { Host, Mode } from './game/input.ts'
+import { Renderer } from './game/render.ts'
+import { DT, World, XP } from './game/sim.ts'
+import type { Ev, MapData, Setup } from './game/sim.ts'
+import { graph, Hud, UiArt } from './game/ui.ts'
+import { addRecord, addXp, clock, level, xp, dropSave, keep, prefs, title, writeSave } from './game/store.ts'
+import type { Save } from './game/store.ts'
+import { KINGDOMS } from './game/rivals.ts'
+import { Menu } from './menu.ts'
+import { Tutorial } from './game/tutorial.ts'
+import './theme.css'
 
-const app = new Application()
-await app.init({
-  preference: 'webgl',
-  resizeTo: window,
-  resolution: 1,
-  background: 0x101820,
-  autoStart: false,
-})
+const SPEED: Record<string, number> = { Slow: .7, Normal: 1, Fast: 1.6, Faster: 2.4 }
+/** Map files by name, read before the menu starts: it hides some maps for a moment, and a saved battle must open even then. */
+const MAPFILE = Object.fromEntries(Object.entries(MAPS).map(([n, m]) => [n, m.file]))
+const stage = document.querySelector<HTMLElement>('#stage')!, art = new UiArt(), sound = new Sound(); let renderer: Renderer | null = null, battle: Battle | null = null
+const menu = new Menu(document.querySelector('#menu')!, art, () => void start(null), s => void start(s), () => void start(null, { mode: 'Survival', map: Object.keys(MAPS)[0], difficulty: 'Easy', supply: 'Standard', seed: 7, tutorial: true }), () => void quickly()); const levels = () => { sound.volume = prefs.volume; sound.music = prefs.music; sound.levels(); if (renderer) renderer.motion = prefs.motion && !matchMedia('(prefers-reduced-motion:reduce)').matches; if (battle) battle.edge = prefs.edge }
+menu.onsound = () => { sound.wake(); sound.play('click') }; menu.onprefs = levels; levels(); addEventListener('pointerdown', () => sound.wake()); addEventListener('keydown', () => sound.wake())
 
-app.canvas.setAttribute('aria-label', 'Empty renderer check')
-document.body.append(app.canvas)
-app.render()
+/** Opens the admin panel (` or Battle Menu, Admin). Only a convenience lock: anyone reading the page can find it. */
+const ADMIN_CODE = '0'; let unlocked = false
+class Battle implements Host {
+  mode: Mode = null; form = 'Box'; edge = prefs.edge; paused = false; speed = prefs.speed; input: Input; hud: Hud; private acc = 0; private last = performance.now(); private raf = 0; private auto = 60; private ended = false; private war = 0; coach: Tutorial | null = null; steps = 0; simMs: number[] = []
+  constructor(public world: World, public r: Renderer, save: Save | null) {
+    this.input = new Input(this, r.app.canvas); this.hud = new Hud(this, this.input, art, a => this.act(a), () => this.speed); document.body.append(this.hud.el); const c = world.tc(0) ?? world.king(0)!; r.cam.z = Math.max(.72, Math.min(1, innerWidth / 1700)); r.look(c.x, c.y - 4); if (save) { [r.cam.x, r.cam.y, r.cam.z] = save.cam; this.input.groups = save.groups } sound.mood = 'calm'; this.loop = this.loop.bind(this); this.raf = requestAnimationFrame(this.loop)
+    if (world.s.setup.tutorial) this.coach = new Tutorial({ W: world, r, input: this.input, hud: this.hud }, () => { this.coach = null; this.hud.el.querySelectorAll('.coach,.ring,.arrow').forEach(e => e.remove()); sound.play('win'); this.hud.dialog('menu', '<small>How to Play</small><h1>Lessons Complete</h1><p>You can gather, build, level up, protect the King and fight. Go further: shelters, tunnels, boats and flying machines unlock with each level.</p><button class="key" data-a="conquest">Start a Conquest</button><button class="key" data-a="resume">Keep playing here</button><button class="key" data-a="leave">Main menu</button>') })
+    else if (!save) this.hud.toast(world.s.setup.map, false, true); if (world.s.over) this.finish()
+  }
+  say(m: string, bad = false) { this.hud.toast(m, bad) } sound(k: string, who = '') { sound.play(k, 1, who) } changed() { this.hud.frame(1, this.paused) } busy() { return !!this.hud.modal } cmd(k: string) { return this.hud.cmd(k) }
+  pause() { if (this.hud.modal && this.hud.modal !== 'menu') return; if (this.hud.modal === 'menu') { this.act('resume'); return } this.paused = !this.paused; if (this.paused) this.hud.toast('Paused') }
+  private late = 0
+  private loop(now: number) {
+    this.raf = requestAnimationFrame(this.loop); const dt = Math.min(.1, (now - this.last) / 1000); this.last = now; const hold = this.paused || !!this.hud.modal; let n = 0; if (!hold) { this.acc += dt * SPEED[this.speed]; const t = performance.now(); while (this.acc >= DT && n++ < 6) { this.world.step(); this.steps++; this.acc -= DT } if (n) { this.simMs.push((performance.now() - t) / n); if (this.simMs.length > 600) this.simMs.shift() } if (this.acc > DT * 2) this.acc = 0; this.auto -= dt; if (this.auto < 0) { this.auto = 60; this.save(0) } }
+    this.input.frame(dt); this.events(); this.r.draw(this.world, dt, this.acc / DT, hold); /* the panels are written on frames without a step of the rules, so the two never land together */ this.late += dt; const wait = n > 0 && this.late < .1; this.hud.frame(wait ? 0 : this.late, this.paused); if (!wait) this.late = 0; this.coach?.frame(dt); this.war -= dt; if ((this.lap -= dt) < 0) { this.lap = .4; let n = 0; for (let i = 0; i < 20; i++) { const [x, y] = this.r.toWorld(this.r.W * (i % 5 + .5) / 5, this.r.H * (Math.floor(i / 5) + .5) / 4); if (this.world.visible(x, y) && this.world.sea.openAt(x, y, 0)) n++ } sound.shore(n / 20) } sound.mood = this.war > 0 ? 'war' : 'calm'; sound.tick(); if (this.world.s.over && !this.ended) this.finish()
+  }
+  private lap = 0; private side(e: Ev) { return e.x === undefined ? 0 : (this.r.toScreen(e.x, e.y!)[0] / this.r.W - .5) * 1.2 }
+  private near(e: Ev) { if (e.x === undefined) return 1; const [x, y] = this.r.toScreen(e.x, e.y!), d = Math.hypot((x - this.r.W / 2) / this.r.W, (y - this.r.H / 2) / this.r.H); return this.world.visible(e.x, e.y!) ? Math.max(0, 1.1 - d * 1.1) : 0 }
+  private events() {
+    const E = this.world.ev; for (const e of E) {
+      this.r.event(e, this.world); const v = this.near(e), p = this.side(e)
+      switch (e.k) {
+        case 'fire': sound.play(shotSound(e.t, this.world.uid.get(e.id ?? 0)?.t), v, '', p); break; case 'land': sound.play(e.t === 'rock' || e.t === 'boulder' || e.t === 'ball' ? 'blast' : 'hit', v, '', p); break; case 'clash': sound.play('clash', v, '', p); this.war = Math.max(this.war, 9); break; case 'slain': sound.play('slain', v, e.t, p); break; case 'die': sound.play(UNITS[e.t!]?.engine ? 'blast' : 'die', v, '', p); break; case 'dig': sound.play('dig', v * .7, '', p); break; case 'chop': sound.play(e.t === 'wood' ? 'chop' : e.t === 'food' ? '' : 'hammer', v * .5); break; case 'hammer': sound.play('hammer', v * .7); break; case 'timber': case 'collapse': sound.play(e.k, v); break
+        case 'earn': if (v > 0) this.hud.earn(e.x!, e.y!, e.t!, e.n!); break
+        case 'built': if (!e.team) { sound.play('built', .8); this.say(`${this.name(e.t!)} built`) } break; case 'ready': sound.play('ready', .8); break
+        case 'tier': if (!e.team) { sound.play('tier'); this.hud.toast(['', '', 'Village', 'Town', 'Citadel', 'Empire'][e.n!], false, true) } else this.say('The enemy has advanced') ; break
+        case 'alarm': { this.war = Math.max(this.war, 9); const [x, y] = this.r.toScreen(e.x!, e.y!); if (x < 0 || y < 0 || x > this.r.W || y > this.r.H) { if (performance.now() - this.lastAlarm > 9000) { this.lastAlarm = performance.now(); sound.play('alarm'); this.say(e.t === 'king' ? 'The King is under attack' : UNITS[e.t!] ? 'Troops under attack' : `${this.name(e.t!)} under attack`, true); this.hud.ping(e.x!, e.y!) } } break }
+        case 'wave': sound.play('horn'); this.war = 20; this.hud.toast(e.s ? `Wave ${e.n}: ${e.s}` : `Wave ${e.n}`, false, true); { const u = this.world.s.units.find(q => q.team === 1); if (u) this.hud.ping(u.x, u.y) } break
+        case 'cleared': if (this.world.s.setup.mode === 'Survival') this.hud.toast(`Wave ${e.n} defeated`, false, true); this.save(0); break; case 'msg': if (!e.team) this.say(e.s!); break; case 'power': sound.play('horn'); break
+        case 'fallen': sound.play('horn'); this.war = 20; this.hud.toast(e.s!, !e.team, true); if (e.x !== undefined && !e.team) { this.hud.ping(e.x, e.y!); this.r.look(e.x, e.y!); const k = this.world.king(0); if (k) this.input.select([k.id]) } break
+        case 'shut': sound.play('error'); this.hud.toast(e.s!, false, true); this.hud.ping(e.x!, e.y!, '#ffd257'); this.r.shut = { id: e.id!, t: 6 }; break
+        case 'rumour': case 'danger': sound.play('alarm'); this.hud.toast(e.s!, e.k === 'danger' || !this.world.tc(0), true); this.hud.ping(e.x!, e.y!); break
+      }
+    } E.length = 0
+  }
+  private lastAlarm = -1e5
+  private name(t: string) { return UNITS[t]?.name ?? ({ tc: 'Town hall' }[t] ?? t.replace(/^\w/, c => c.toUpperCase())) }
+  save(i: number) { const s = this.world.s; if (s.over) return false; return writeSave(i, { when: Date.now(), label: `${title(s.setup)} · ${s.setup.mode === 'Survival' ? `Wave ${s.wave.n} · ` : ''}${clock(s.time)}`, s: this.world.save(), cam: [this.r.cam.x, this.r.cam.y, this.r.cam.z], groups: this.input.groups }) }
+  act(a: string) {
+    const H = this.hud; if (a === 'pause') this.pause(); if (a === 'speed') { const k = Object.keys(SPEED); this.speed = k[(k.indexOf(this.speed) + 1) % k.length] } if (a === 'tips') { prefs.tips = false; keep() } if (a === 'resume') H.close()
+    if (a === 'menu') H.dialog('menu', `<small>${title(this.world.s.setup)}</small><h1>Battle Menu</h1><button class="key" data-a="resume">Resume</button><button class="key" data-a="saves">Save battle</button><button class="key" data-a="options">Settings</button><button class="key" data-a="keys">Controls</button><button class="key" data-a="admin">Admin</button><button class="key" data-a="restart">Restart</button><button class="key" data-a="quit">Save and quit</button>`)
+    if (a === 'saves') H.dialog('menu', `<h1>Save Battle</h1>${[1, 2, 3].map(i => { let l = 'Empty'; try { l = (JSON.parse(localStorage.getItem('irSave' + i)!) as Save).label } catch { /* empty slot */ } return `<button class="key" data-a="put${i}">Slot ${i} · ${l}</button>` }).join('')}<button class="key" data-a="menu">Back</button>`); if (a.startsWith('put')) { this.say(this.save(+a.slice(3)) ? 'Battle saved' : 'This browser refused to save'); H.close() }
+    if (a === 'options') { H.dialog('menu', `<h1>Settings</h1><label>Sound effects<input type="range" min="0" max="1" step=".05" data-p="volume" value="${prefs.volume}"></label><label>Music<input type="range" min="0" max="1" step=".05" data-p="music" value="${prefs.music}"></label><label>Motion and screen shake<input type="checkbox" data-p="motion" ${prefs.motion ? 'checked' : ''}></label><label>Scroll at screen edges<input type="checkbox" data-p="edge" ${prefs.edge ? 'checked' : ''}></label><label>Objective<input type="checkbox" data-p="tips" ${prefs.tips ? 'checked' : ''}></label><label>Rival King talks<input type="checkbox" data-p="talk" ${prefs.talk ? 'checked' : ''}></label><button class="key" data-a="menu">Back</button>`); H.el.querySelectorAll<HTMLInputElement>('[data-p]').forEach(i => i.oninput = () => { (prefs as unknown as Record<string, unknown>)[i.dataset.p!] = i.type === 'checkbox' ? i.checked : +i.value; keep(); levels() }) }
+    if (a === 'admin') this.admin(); if (a.startsWith('do:')) { const m = this.world.admin(a.slice(3)); this.admin(m || 'Not a command', !m) }
+    if (a === 'keys') H.dialog('menu', `<h1>Controls</h1><div class="stats">${[['Select', 'Click, drag'], ['Command', 'Right-click'], ['Queue orders', 'Shift'], ['Attack-move', 'A'], ['Hold, stop', 'H, S'], ['Patrol', 'P'], ['Formation', 'F'], ['Build', 'B'], ['Turn building', 'R'], ['Set group', 'Ctrl + 1–9'], ['Choose group', '1–9'], ['Idle villager', '.'], ['Town, king', 'Home, K'], ['Camera', 'Arrows'], ['Zoom', '+ −'], ['Pause', 'Space'], ['Admin', '`']].map(([x, y]) => `<span>${x}<b>${y}</b></span>`).join('')}</div><button class="key" data-a="menu">Back</button>`)
+    if (a === 'conquest') { const q = this.world.s.setup; this.destroy(); void start(null, { mode: 'Conquest', map: q.map, difficulty: 'Easy', supply: 'Standard', seed: Date.now() % 1e9 }) }
+    if (a === 'restart') { const s = { ...this.world.s.setup, seed: Date.now() % 1e9 }; this.destroy(); void start(null, s) } if (a === 'quit' && !this.world.s.over && !this.save(0)) { H.dialog('menu', '<h1>Not Saved</h1><p>This browser has no room left for the battle, or does not allow saving. If you leave now, this battle is lost.</p><button class="key" data-a="resume">Keep playing</button><button class="key" data-a="leave">Leave anyway</button>'); return } if (a === 'quit' || a === 'leave') { this.save(0); this.destroy(); menu.show('Home') }
+  }
+  /** Asks for the code once per visit, then opens the admin panel. */
+  private admin(note = '', bad = false) {
+    const H = this.hud, field = (label: string, go: (v: string) => void) => { const i = H.el.querySelector<HTMLInputElement>('#admin-in')!; i.setAttribute('aria-label', label); i.focus(); i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') this.act('resume'); if (e.key === 'Enter' || e.key === ' ' && e.target !== i) { e.preventDefault(); go(i.value) } } }
+    if (!unlocked) { H.dialog('menu', `<h1>Admin</h1><p id="admin-note" role="status">Enter the code</p><input id="admin-in" class="code" type="password" inputmode="numeric" autocomplete="off"><button class="key" data-a="resume">Back</button>`); field('Admin code', v => { if (v.trim() === ADMIN_CODE) { unlocked = true; this.admin() } else { sound.play('error'); H.el.querySelector('#admin-note')!.textContent = 'Wrong code'; H.el.querySelector<HTMLInputElement>('#admin-in')!.value = '' } }); return }
+    const T = this.world.s.teams[0], g = T.god ?? {}, b = (c: string, l: string, on?: boolean) => `<button data-a="do:${c}"${on === undefined ? '' : ` aria-pressed="${on}"`}>${l}</button>`
+    H.dialog('menu', `<h1>Admin</h1><p id="admin-note" role="status" class="${bad ? 'bad' : ''}">${note || 'Type a command or pick one below'}</p><input id="admin-in" class="code wide" autocomplete="off" spellcheck="false" placeholder="gold 5000"><div class="admin"><h3>Money</h3><div>${b('all 1000', '+1,000 all')}${b('all 10000', '+10,000 all')}${RES.map(r => b(`${r} 1000`, `+1,000 ${r}`)).join('')}${b('purse 500', '+500 royal purse')}</div><h3>Switches</h3><div>${b('money', 'Endless money', !!g.money)}${b('fast', 'Instant building', !!g.fast)}${b('people', 'No people limit', !!g.people)}${b('safe', 'Unbeatable', !!g.safe)}${b('map', 'Show whole map', !!g.map)}</div><h3>Kingdom</h3><div>${b('level', 'Next level')}${b('level 5', 'Top level')}${b('heal', 'Heal and repair all')}${b('spawn swordsman 10', '10 swordsmen')}${b('clear', 'Remove enemy army')}</div></div><small>Also: set gold 300 · level 3 · spawn knight 5</small><button class="key" data-a="resume">Back to battle</button>`)
+    field('Admin command', v => { if (v.trim()) this.act('do:' + v) }); this.changed()
+  }
+  private finish() {
+    this.ended = true; const s = this.world.s, T = s.teams[0], w = s.over!; dropSave(0); const won = w.win && w.how && !T.god && !s.setup.tutorial ? XP[w.how] : 0, before = level(); if (won) addXp(won); if (!T.god) addRecord({ xp: won, mode: s.setup.mode, map: s.setup.map, difficulty: s.setup.difficulty, win: w.win, wave: Math.max(0, s.wave.n - 1), time: s.time, when: Date.now() }); sound.play(w.win ? 'win' : 'lose')
+    setTimeout(() => this.hud.dialog('over', `<small>${title(s.setup)}</small><h1>${w.win ? 'Victory' : s.setup.mode === 'Survival' ? 'The Kingdom Falls' : 'Defeat'}</h1><p>${w.why}</p><div class="stats"><span>Time<b>${clock(s.time)}</b></span>${s.setup.mode === 'Survival' ? `<span>Waves survived<b>${Math.max(0, s.wave.n - 1)}</b></span>` : ''}<span>Enemies defeated<b>${T.killed}</b></span><span>Losses<b>${T.lost}</b></span><span>Resources gathered<b>${Math.round(T.gathered)}</b></span><span>Decrees<b>${T.cards.length}</b></span></div>${w.win && w.how && s.setup.mode === 'Castle Siege' ? `<p class="xp">${T.god ? 'No XP: admin help was used' : `+${XP[w.how]} XP. You are level ${level()}${level() > before ? ', a new level!' : ''} · ${xp()} XP`}</p>` : w.win && w.how ? `<div class="spoils" role="list" aria-label="Reward for the enemy King">${([['killed', 'Killed'], ['taken', 'Surrounded'], ['home', 'Brought home']] as const).filter(([k]) => k !== 'home' || s.setup.mode === 'King Hunt').map(([k, l]) => `<span role="listitem" class="${k === w.how ? 'got' : ''}">${l}<b>${XP[k]} XP</b></span>`).join('')}</div><p class="xp">${T.god ? 'No XP: admin help was used' : `You are level ${level()}${level() > before ? ', a new level!' : ''} · ${xp()} XP`}</p>` : ''}${graph(s.log)}<div class="pair"><button class="key" data-a="restart">Play again</button><button class="key" data-a="leave">Main menu</button></div>`), 1100)
+  }
+  destroy() { cancelAnimationFrame(this.raf); this.input.destroy(); this.hud.el.remove(); sound.mood = 'off'; document.body.className = ''; battle = null }
+}
+addEventListener('keydown', e => { const m = /^Digit([123])$/.exec(e.code); if (battle && m) battle.hud.numkey(+m[1]) }); addEventListener('pagehide', () => { battle?.save(0) }); document.addEventListener('visibilitychange', () => { if (document.hidden) battle?.save(0) })
+
+/** The loading picture says which battle is coming, what is being fetched and how far it is. The bar never goes back. */
+let shown = 0
+const progress = (f: number, setup: Setup) => {
+  shown = f <= .03 ? f : Math.max(shown, f); menu.loading(shown); const el = document.querySelector<HTMLElement>('#menu .loading'); if (!el) return; let t = el.querySelector<HTMLElement>('.coming')
+  if (!t) { t = document.createElement('div'); t.className = 'coming'; t.innerHTML = '<b></b><span></span><em></em>'; el.append(t); t.querySelector('b')!.textContent = setup.tutorial ? 'How to Play' : setup.map }
+  const n = Math.round(shown * 100); el.setAttribute('aria-valuenow', String(n)); t.querySelector('span')!.textContent = shown < .1 ? 'Opening the map' : shown < .5 ? 'Painting the land' : shown < .95 ? 'Raising the town' : 'Calling your people'; t.querySelector('em')!.textContent = `${n}%`
+}
+/** While the player chooses settings, quietly fetch the pictures every battle needs. The browser keeps them, so Begin Battle has less to wait for. */
+let early = false
+const ahead = async () => {
+  if (early || renderer) return; early = true; const get = (u: string) => fetch(`art/${u}`, { priority: 'low' } as RequestInit)
+  try { const files = (await Promise.all(['land.json', 'people.json'].map(async u => (await get(u)).json()))) as [{ files: string[] }, Record<string, { files: string[] }>]; for (const f of [...files[0].files, 'fx.webp', 'g_dirt.webp', 'g_cobble.webp', ...['villager.azure', 'villagerf.azure', 'king.azure', 'militia.azure'].flatMap(k => files[1][k]?.files ?? [])]) { if (renderer) return; await (await get(f)).blob() } } catch { /* the battle fetches them itself */ }
+}
+document.querySelector('#menu')!.addEventListener('click', e => { if ((e.target as HTMLElement).closest<HTMLElement>('[data-go]')?.dataset.go === 'New Game') setTimeout(() => void ahead(), 400) })
+
+/** A short fight at once: a village and ten soldiers each, full stores, no peace first, on any map against any rival. The player's own choices on the page are kept. */
+async function quickly() {
+  const l = Object.entries(MAPS).sort(() => Math.random() - .5), me = prefs.me, foes = Object.keys(KINGDOMS).filter(k => k !== me); let map = l[0][0]
+  for (const [n, m] of l) if (await new Promise<boolean>(ok => { const i = new Image(); i.onload = () => ok(true); i.onerror = () => ok(false); i.src = `art/mini_${m.file}.webp` })) { map = n; break } // a map whose picture is missing is not finished yet
+  void start(null, { mode: 'Conquest', map, difficulty: prefs.difficulty, supply: 'Abundant', seed: Date.now() % 1e9, prep: 0, town: 2, band: 8, limit: prefs.limit, open: false, me, rival: foes[Math.random() * foes.length | 0] })
+}
+async function start(save: Save | null, again?: Setup) {
+  try {
+    const t0 = performance.now(), setup: Setup = again ?? save?.s.setup ?? { mode: prefs.mode, map: prefs.map, difficulty: prefs.difficulty, supply: prefs.supply, seed: Date.now() % 1e9, prep: prefs.prep, town: prefs.town, open: prefs.open, me: prefs.me, rival: prefs.rival, band: prefs.band, limit: prefs.limit, powers: prefs.powers, mills: prefs.mills, fresh: prefs.fresh, brave: prefs.brave, clues: prefs.clues, finds: prefs.finds, forts: prefs.forts, siege: prefs.mode === 'Castle Siege' ? prefs.siege : undefined }; const chosen = prefs.mode; prefs.mode = setup.mode; progress(.03, setup); prefs.mode = chosen; if (!renderer) { renderer = new Renderer(); await renderer.init(stage) } levels()
+    const map = await (await fetch(`art/map_${MAPFILE[setup.map]}.json`)).json() as MapData; progress(.05, setup); await Promise.all([art.load(), renderer.loadBattle(map, f => progress(.05 + f * .93, setup), setup)]); const w = new World(map, setup, save?.s); battle = new Battle(w, renderer, save); document.querySelector<HTMLElement>('#menu')!.hidden = true; readyMs = performance.now() - t0
+  } catch (e) { console.error(e); menu.failed() }
+}
+let readyMs = 0
+/** Read-only hook for the automated tests and performance measurements. */
+Object.assign(window, { ir: { get battle() { return battle }, get readyMs() { return readyMs }, menu } })
+menu.show('Home')

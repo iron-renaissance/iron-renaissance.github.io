@@ -1,0 +1,12 @@
+import { createRequire } from 'module'; const { chromium } = createRequire('~/Desktop/Iron Renaissance/game/')('@playwright/test')
+const [w,h,T]=[+(process.argv[2]||1366),+(process.argv[3]||768),process.argv[4]||'t']; const B = await chromium.launch({ channel:'chrome' }), p = await B.newPage({ viewport:{width:w,height:h} }); p.setDefaultTimeout(9000); p.on('pageerror',e=>console.log('ERR',e.message)); p.on('console',m=>m.type()==='error'&&console.log('CON',m.text()))
+const S=async(n,ms=450)=>{await p.waitForTimeout(ms);await p.screenshot({path:`shots/${T}_${n}.png`})}, tr=async(n,f)=>{try{await f()}catch(e){console.log('MISS',n,e.message.split('\n')[0])}}
+await p.goto('http://localhost:'+process.env.PORT+'/'); await S('home',900); await p.getByRole('button',{name:'New Game'}).click(); await S('new',700)
+await tr('pick',async()=>{await p.locator(`[data-set="me"][data-v='"phoenix"']`).first().click();await p.locator(`[data-set="rival"][data-v='"crescent"']`).first().click();await S('new2')})
+await p.getByRole('button',{name:/Begin Battle/}).click(); await p.waitForTimeout(500); await p.screenshot({path:`shots/${T}_load.png`}); await p.waitForFunction(()=>window.ir?.battle?.world?.s.time>4.5,null,{timeout:60000}); await S('start',600)
+await p.evaluate(()=>{const b=ir.battle,W=b.world,t=W.tc(0);W.admin?.('people');for(const r in W.s.teams[0].res)W.s.teams[0].res[r]=9000;b.input.select(W.s.units.filter(u=>!u.team&&u.t==='villager').map(u=>u.id))}); await S('vill')
+const tabs=await p.locator('#hud .tabs button').all(); for(let i=0;i<tabs.length;i++) await tr('tab'+i,async()=>{await tabs[i].click();await S('tab'+i,250)})
+await p.evaluate(()=>{const b=ir.battle,W=b.world,t=W.tc(0);W.s.teams[0].tier=5;const l=['archer','swordsman','spearman','knight','musketeer','cannon','ram','heavy'];const id=[];l.forEach((k,i)=>{for(let j=0;j<3;j++)id.push(W.addUnit(k,0,t.x+18+i*2.2,t.y-14-j*2.2).id)});b.input.select(id);b.r.cam.z=1.4;b.r.look(t.x+24,t.y-16)}); await S('army',1500)
+await p.evaluate(()=>{const b=ir.battle,W=b.world;b.input.select([W.king(0).id])}); await S('king')
+await tr('lev',async()=>{await p.locator('[data-a="levels"]').first().click();await S('lev');await p.keyboard.press('Escape')})
+await p.evaluate(()=>{const b=ir.battle,W=b.world,t=W.tc(0);const l=['archer','swordsman','knight','spearman'];l.forEach((k,i)=>{for(let j=0;j<4;j++)W.addUnit(k,1,t.x+30+i*2,t.y-14-j*2)});}); await S('fight',3500); await B.close()

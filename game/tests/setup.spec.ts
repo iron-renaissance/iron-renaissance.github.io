@@ -13,20 +13,6 @@ const test = base.extend({
   },
 })
 
-test('empty Pixi canvas fits the viewport and resizes', async ({ page, viewport }) => {
-  await page.goto('/')
-  const canvas = page.locator('canvas')
-  await expect(canvas).toBeVisible()
-  const dimensions = () => canvas.evaluate((c: HTMLCanvasElement) => ({ width: c.width, height: c.height }))
-  await expect.poll(dimensions).toEqual(viewport)
-  expect(await canvas.evaluate((c: HTMLCanvasElement) => {
-    const gl = c.getContext('webgl2') ?? c.getContext('webgl')
-    return gl !== null && !gl.isContextLost()
-  })).toBe(true)
-  await page.setViewportSize({ width: 1024, height: 640 })
-  await expect.poll(dimensions).toEqual({ width: 1024, height: 640 })
-})
-
 test('home menu, keyboard controls and empty Continue', async ({ page }, info) => {
   await page.goto(prototype)
   for (const name of ['Continue', 'New Game', 'Load Game', 'War Academy', 'Codex', 'Leaderboards', 'Settings']) {
