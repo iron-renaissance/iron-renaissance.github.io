@@ -199,7 +199,8 @@ export const POWERS: Record<string, Power> = {
   smoke: { name: 'Smoke', from: '', text: 'Story: a cloud hides everyone within 10 m of the King for 12 s.', aim: false, charges: 1 },
 }
 export const BOSSES = ['siegelord', 'hordeking', 'emperor', 'architect', 'blackgeneral']
-export const MAPS: Record<string, { file: string; blurb: string }> = {
+/** `unfinished` keeps a map out of the New Game page and Quick Battle; saved battles on it still open. */
+export const MAPS: Record<string, { file: string; blurb: string; unfinished?: true }> = {
   'Arno Valley': { file: 'arno', blurb: 'A river splits the valley. Hold the bridge and two fords.' },
   'Twin Lakes': { file: 'lakes', blurb: 'Two lakes funnel armies through the land between.' },
   'Stone Pass': { file: 'pass', blurb: 'A mountain spine with narrow gaps to defend.' },
@@ -222,6 +223,7 @@ export const MAPS: Record<string, { file: string; blurb: string }> = {
   'Great Lake': { file: 'greatlake', blurb: 'One huge lake with two gold islands. Build ships.' },
   'The Fjords': { file: 'fjords', blurb: 'Two arms of water make every army zigzag.' },
 }
+export const READY = Object.keys(MAPS).filter(n => !MAPS[n].unfinished)
 /** `work` is how much the computer's villagers bring in, against the usual. */
 export const DIFF: Record<string, { wave: number; think: number; start: number; work: number; label: string }> = {
   Beginner: { wave: .45, think: 2.4, start: .6, work: .65, label: 'Slow and gentle. For your first battles.' }, Easy: { wave: .65, think: 1.7, start: .8, work: .82, label: 'Forgiving. Good for learning.' }, Normal: { wave: 1, think: 1, start: 1, work: 1, label: 'A fair fight.' },

@@ -1,6 +1,6 @@
 import { expect, test as base, type Page } from '@playwright/test'
 import { existsSync } from 'node:fs'
-import { MAPS } from '../src/game/data.ts'
+import { MAPS, READY } from '../src/game/data.ts'
 
 /** The New Game page, the rival King, hunting, saving and the Dictionary. Any console error fails the test. */
 const test = base.extend({
@@ -11,7 +11,7 @@ const test = base.extend({
   },
 })
 test.setTimeout(120_000)
-const settings = async (page: Page) => { await page.goto('/'); await page.getByRole('button', { name: 'New Game' }).click(); await expect(page.locator('.maps [data-set="map"]')).toHaveCount(Object.keys(MAPS).length) }
+const settings = async (page: Page) => { await page.goto('/'); await page.getByRole('button', { name: 'New Game' }).click(); await expect(page.locator('.maps [data-set="map"]')).toHaveCount(READY.length) }
 const set = (page: Page, id: string, v: unknown) => page.locator(`[data-set="${id}"][data-v=${JSON.stringify(JSON.stringify(v))}]`).first()
 const ready = (page: Page) => page.waitForFunction(() => (window as any).ir?.battle?.world?.s.time > .05, null, { timeout: 90_000 })
 const begin = async (page: Page) => { await page.getByRole('button', { name: /Begin Battle/ }).click(); await ready(page) }
@@ -31,7 +31,7 @@ test('every setting on the New Game page reaches the battle', async ({ page }) =
 
 test('changing the map keeps the same page: nothing is rebuilt or reloaded', async ({ page }) => {
   await settings(page); await page.evaluate(() => { const w = window as any; w.kept = [...document.querySelectorAll('#menu dialogue, #menu .preview, #menu .preview img, #menu .maps button')]; w.mark = 1 })
-  const all = await page.locator('.maps [data-set="map"]').evaluateAll(l => l.map(e => JSON.parse((e as HTMLElement).dataset.v!) as string)), names = all.filter(n => existsSync(`public/art/mini_${MAPS[n].file}.webp`)); expect(new Set(all).size).toBe(Object.keys(MAPS).length); expect(names.length).toBeGreaterThan(5)
+  const all = await page.locator('.maps [data-set="map"]').evaluateAll(l => l.map(e => JSON.parse((e as HTMLElement).dataset.v!) as string)), names = all; for (const n of all) expect(existsSync(`public/art/card_${MAPS[n].file}.webp`), n).toBe(true); expect(new Set(all).size).toBe(READY.length); expect(names.length).toBeGreaterThan(5)
   for (const n of names) {
     await set(page, 'map', n).click(); await expect(page.locator('.preview .place')).toHaveText(n); await expect(page.locator('.preview img.on')).toHaveCount(1)
     expect(await page.locator('.preview img.on').evaluate(async i => { await (i as HTMLImageElement).decode(); return (i as HTMLImageElement).naturalWidth })).toBeGreaterThan(100)
@@ -75,7 +75,7 @@ test('save and quit, then load again works, three times in a row', async ({ page
   }
 })
 
-for (const [map, { file }] of Object.entries(MAPS)) if (existsSync(new URL(`../public/art/map_${file}.json`, import.meta.url))) test(`${map} opens with land, a town and people on dry ground`, async ({ page }) => {
+for (const map of READY) test(`${map} opens with land, a town and people on dry ground`, async ({ page }) => {
   await settings(page); await set(page, 'map', map).click(); await set(page, 'band', 22).click(); await begin(page); await hold(page); expect(await run(page, 'return S.setup.map')).toBe(map); expect(await run<number>(page, 'return b.r.land.loaded')).toBeGreaterThan(0)
   expect(await run(page, `return [0, 1].map(t => !!W.tc(t) && !!W.king(t) && S.units.filter(u => u.team === t).length > 20)`)).toEqual([true, true]); expect(await run<number>(page, `return S.units.filter(u => !Number.isFinite(u.x) || !u.in && !W.grid.openAt(u.x, u.y, u.team)).length`)).toBe(0)
   // the picture on the screen is not black where the town stands
@@ -115,5 +115,5 @@ test('Quick Battle starts a fight at once, on a finished map, and keeps the choi
   const before = await page.evaluate(() => localStorage.getItem('irPrefs')); await page.getByRole('button', { name: 'Quick Battle' }).click()
   await page.waitForFunction(() => (window as any).ir?.battle?.world?.s.time > .05, null, { timeout: 90000 })
   const s = await page.evaluate(() => { const W = (window as any).ir.battle.world, S = W.s; return { prep: S.setup.prep, me: S.setup.me, rival: S.setup.rival, map: S.setup.map, army: S.units.filter((u: any) => u.team === 0 && u.t !== 'villager' && u.t !== 'king').length, town: W.tc(0).tier } })
-  expect(existsSync(`public/art/map_${MAPS[s.map].file}.json`)).toBe(true); expect(s.prep).toBe(0); expect(s.me).not.toBe(s.rival); expect(s.army).toBeGreaterThanOrEqual(10); expect(s.town).toBe(2); expect(await page.evaluate(() => localStorage.getItem('irPrefs'))).toBe(before)
+  expect(existsSync(`public/art/map_${MAPS[s.map].file}.json`)).toBe(true); expect(READY).toContain(s.map); expect(s.prep).toBe(0); expect(s.me).not.toBe(s.rival); expect(s.army).toBeGreaterThanOrEqual(10); expect(s.town).toBe(2); expect(await page.evaluate(() => localStorage.getItem('irPrefs'))).toBe(before)
 })

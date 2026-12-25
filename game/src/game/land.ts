@@ -45,11 +45,13 @@ vec3 waves(vec2 p,float t){ float w=1.0,f=.62,sp=1.05,sum=0.0,h=0.0,ang=.55; vec
 void main(){
   float t=uTime; vec2 g=vec2(vP.x,vP.y/.643);
   vec2 wob=vec2(vn(g*.7+t*.30)-.5,vn(g*.7+17.0-t*.27)-.5)*.0010; vec4 m=texture(uMask,vUV+wob); float d=m.g*3.5-.5, far=m.r*24.0-6.0;
+  // sandbanks get a ragged edge instead of the straight sides of the small depth picture
+  d+=(fb(g*1.15)-.5)*.46*(1.0-smoothstep(.12,.55,abs(d-.10)))*smoothstep(-.3,.6,far);
   if(d<=-.06) discard;
   // the planks of a bridge stay dry; its rail and the boats under it show through the water
   float near=0.0; for(int i=0;i<2;i++){ vec4 k=uDeck[i]; float over=step(k.x,vUV.x)*step(vUV.x,k.z), high=k.w-k.y; if(over>.5&&vUV.y>k.y&&vUV.y<k.w) discard;
     near=max(near,over*max(smoothstep(k.y-high*.42,k.y-high*.30,vUV.y)*step(vUV.y,k.y),step(k.w,vUV.y)*(1.0-smoothstep(k.w+high*.55,k.w+high*1.0,vUV.y)))); }
-  float open=smoothstep(1.0,15.0,far), calm=.45+.55*open, gust=fb(g*.030+vec2(t*.010,-t*.006)); vec2 drift=vec2(fb(g*.09)-.5,fb(g*.09+31.0)-.5)*5.0;
+  float deep=smoothstep(.30,1.15,d), open=smoothstep(1.0,15.0,far)*deep, calm=.45+.55*open, gust=fb(g*.030+vec2(t*.010,-t*.006)); vec2 drift=vec2(fb(g*.09)-.5,fb(g*.09+31.0)-.5)*5.0;
   vec3 wv=waves(g+drift,t); vec2 sl=wv.yz*calm*(.55+.75*gust); vec3 n=normalize(vec3(-sl.x*.62,-sl.y*.62,1.0)), V=vec3(0.0,.766,.643);
   // light lost with depth: red goes first, so shallows turn green before the deep turns blue
   float depth=max(d,0.0)*1.15+open*4.2; vec3 body=mix(uDeep,uShoal,exp(-depth*.62)); body*=.90+.22*gust; body+=uShoal*pow(wv.x,2.2)*.20*calm;
@@ -60,7 +62,11 @@ void main(){
   float line=smoothstep(.62,.0,abs(far-.75-reach*.45))*smoothstep(-.05,.05,d), wash=smoothstep(2.6,.3,far-reach*.6)*smoothstep(-.05,.04,d); float foam=clamp(line*(.35+.65*lace)+wash*lace*.42,0.0,1.0)*.80;
   float roll=smoothstep(.90,1.0,sin((far+reach)*.95+t*.50))*smoothstep(6.5,2.0,far)*smoothstep(1.2,2.4,far)*smoothstep(.42,.62,fb(g*.35+vec2(0.0,t*.03))); foam=max(foam,roll*(.25+.75*lace)*.55);
   foam=max(foam,smoothstep(.66,.82,wv.x)*smoothstep(.56,.74,gust)*lace*open*.24);
-  float al=smoothstep(-.06,.12,d)*mix(.26,.97,1.0-exp(-max(d,0.0)*1.75-open*2.0)); c=mix(c,vec3(.86,.90,.89),foam); al=max(al,foam*.92*smoothstep(-.06,.02,d)); al*=1.0-.5*near; o=vec4(c*al,al);
+  float al=smoothstep(-.06,.12,d)*mix(.26,.97,1.0-exp(-max(d,0.0)*1.75-open*2.0)); c=mix(c,vec3(.86,.90,.89),foam); al=max(al,foam*.92*smoothstep(-.06,.02,d)); al*=1.0-.5*near;
+  // where people can wade: stones on the bed, lying still, and threads of sunlight that drift over them
+  float wade=(1.0-deep)*smoothstep(-.02,.10,d)*(1.0-near), thread=1.0-abs(fb(g*.85+vec2(t*.13,-t*.09)+wv.x*.7)-.5)*2.0; c+=vec3(1.0,.97,.84)*smoothstep(.80,1.0,thread)*smoothstep(.40,.70,vn(g*.55-vec2(t*.10,t*.05)))*wade*.13;
+  vec2 q=g*1.3, id=floor(q); float pick=h2(id+4.7), size=.07+.20*pow(h2(id+21.3),2.0), turn=pick*37.0; vec2 st=fract(q)-.5-(vec2(h2(id+1.3),h2(id+8.9))-.5)*.44, sr=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*st*vec2(1.0,.72+.5*h2(id+30.1)); float e=length(sr)+(vn(g*6.0)-.5)*.05, stone=smoothstep(size,size-.05,e)*step(.55,h2(id+55.5))*smoothstep(.44,.60,fb(g*.21+40.0))*wade;
+  vec3 rock=mix(vec3(.37,.355,.32),vec3(.56,.53,.47),h2(id+13.1))*(1.0+.55*clamp((-st.x*.6-st.y*.8)/size,-.8,.6)); stone*=.72; o=vec4(c*al+rock*stone*(1.0-al),al+stone*(1.0-al));
 }`
 const TINT: Record<string, [number[], number[]]> = { green: [[.068, .225, .330], [.250, .450, .430]], spring: [[.066, .235, .350], [.250, .460, .445]], coast: [[.052, .222, .365], [.235, .475, .470]], high: [[.068, .220, .350], [.240, .430, .460]] }
 const quad = (w: number, h: number) => new Geometry({ attributes: { aPosition: [-w / 2, -h / 2, w / 2, -h / 2, w / 2, h / 2, -w / 2, h / 2], aUV: [0, 0, 1, 0, 1, 1, 0, 1] }, indexBuffer: [0, 1, 2, 0, 2, 3] })

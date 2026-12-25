@@ -1,5 +1,5 @@
 import './hud.css'
-import { MAPS, RES, UNITS } from './game/data.ts'
+import { MAPS, READY, RES, UNITS } from './game/data.ts'
 import { Sound, shotSound } from './game/audio.ts'
 import { Input } from './game/input.ts'
 import type { Host, Mode } from './game/input.ts'
@@ -19,7 +19,7 @@ const SPEED: Record<string, number> = { Slow: .7, Normal: 1, Fast: 1.6, Faster: 
 /** Map files by name, read before the menu starts: it hides some maps for a moment, and a saved battle must open even then. */
 const MAPFILE = Object.fromEntries(Object.entries(MAPS).map(([n, m]) => [n, m.file]))
 const stage = document.querySelector<HTMLElement>('#stage')!, art = new UiArt(), sound = new Sound(); let renderer: Renderer | null = null, battle: Battle | null = null
-const menu = new Menu(document.querySelector('#menu')!, art, () => void start(null), s => void start(s), () => void start(null, { mode: 'Survival', map: Object.keys(MAPS)[0], difficulty: 'Easy', supply: 'Standard', seed: 7, tutorial: true }), () => void quickly(), (mission, difficulty) => { dropCheck(); void start(null, { mode: 'Story', mission, map: MISSIONS[mission].map, difficulty, supply: 'Standard', seed: Date.now() % 1e9, open: true }) }); const levels = () => { sound.volume = prefs.volume; sound.music = prefs.music; sound.levels(); if (renderer) renderer.motion = prefs.motion && !matchMedia('(prefers-reduced-motion:reduce)').matches; if (battle) battle.edge = prefs.edge }
+const menu = new Menu(document.querySelector('#menu')!, art, () => void start(null), s => void start(s), () => void start(null, { mode: 'Survival', map: READY[0], difficulty: 'Easy', supply: 'Standard', seed: 7, tutorial: true }), () => void quickly(), (mission, difficulty) => { dropCheck(); void start(null, { mode: 'Story', mission, map: MISSIONS[mission].map, difficulty, supply: 'Standard', seed: Date.now() % 1e9, open: true }) }); const levels = () => { sound.volume = prefs.volume; sound.music = prefs.music; sound.levels(); if (renderer) renderer.motion = prefs.motion && !matchMedia('(prefers-reduced-motion:reduce)').matches; if (battle) battle.edge = prefs.edge }
 menu.onsound = () => { sound.wake(); sound.play('click') }; menu.onprefs = levels; levels(); addEventListener('pointerdown', () => sound.wake()); addEventListener('keydown', () => sound.wake())
 
 /** Opens the admin panel (` or Battle Menu, Admin). Only a convenience lock: anyone reading the page can find it. */
@@ -108,8 +108,7 @@ document.querySelector('#menu')!.addEventListener('click', e => { if ((e.target 
 
 /** A short fight at once: a village and ten soldiers each, full stores, no peace first, on any map against any rival. The player's own choices on the page are kept. */
 async function quickly() {
-  const l = Object.entries(MAPS).sort(() => Math.random() - .5), me = prefs.me, foes = Object.keys(KINGDOMS).filter(k => k !== me); let map = l[0][0]
-  for (const [n, m] of l) if (await new Promise<boolean>(ok => { const i = new Image(); i.onload = () => ok(true); i.onerror = () => ok(false); i.src = `art/mini_${m.file}.webp` })) { map = n; break } // a map whose picture is missing is not finished yet
+  const map = READY[Math.random() * READY.length | 0], me = prefs.me, foes = Object.keys(KINGDOMS).filter(k => k !== me)
   void start(null, { mode: 'Conquest', map, difficulty: prefs.difficulty, supply: 'Abundant', seed: Date.now() % 1e9, prep: 0, town: 2, band: 8, limit: prefs.limit, open: false, me, rival: foes[Math.random() * foes.length | 0] })
 }
 async function start(save: Save | null, again?: Setup) {
