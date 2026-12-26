@@ -69,3 +69,8 @@ for (const [mode, map] of [['Survival', 'Twin Lakes'], ['Conquest', 'Stone Pass'
     await expect(terrain).toHaveValue(map)
   })
 }
+
+test('the browser tab has the game icon', async ({ request }) => {
+  const html = await (await request.get('/')).text(), base = html.match(/<base href="([^"]+)"/)?.[1] ?? '', icons = [...html.matchAll(/<link rel="(?:icon|apple-touch-icon)"[^>]*href="([^"]+)"/g)].map(m => m[1])
+  expect(icons).toHaveLength(3); for (const i of icons) { const r = await request.get('/' + base + i.replace(/^\.?\//, '')); expect(r.status(), i).toBe(200); expect(r.headers()['content-type'], i).toContain('image/') }
+})

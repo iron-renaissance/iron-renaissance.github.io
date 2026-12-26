@@ -149,5 +149,5 @@ $BL -b --factory-startup -P pack.py           # Writes game/public/art
 - **Friend page** and the second player's view are built. `HOME` in `friend.ts` holds the server's address; empty means no Friend button. To try it without the server: `node server/local.ts 5420`, then open `/?relay=http://127.0.0.1:5420` in two windows. `tests/friend.spec.ts` does this by itself, also with live lines blocked.
 - **Rain** has a sound. Nobody has listened to it yet.
 - **Keeping away:** during the peace nobody comes within 75 m of the other hall. The rival's first attack still comes 1 to 2 minutes after the horn.
-- **Git:** the bookmark of this work folder in the Desktop `.git/worktrees` vanished on December 25 at 20:20 (cause unknown). Commits and uploads now happen in `~/iron-renaissance-git`, branch `upload`, with the GitHub noreply address.
+- **Git:** the bookmark of this work folder in the Desktop `.git/worktrees` vanished on December 25 at 20:20 (cause unknown). Commits and uploads now happen in `~/iron-renaissance-git`, branch `upload`, with the GitHub noreply address. On December 25 the whole public history was rebuilt without private names, addresses and folder paths. Never push the Desktop repository to GitHub: it still holds the old versions.
 - Not done: a battle between two real computers, and playing the peace by hand.
