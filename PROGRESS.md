@@ -151,3 +151,9 @@ $BL -b --factory-startup -P pack.py           # Writes game/public/art
 - **Keeping away:** during the peace nobody comes within 75 m of the other hall. The rival's first attack still comes 1 to 2 minutes after the horn.
 - **Git:** the bookmark of this work folder in the Desktop `.git/worktrees` vanished on December 25 at 20:20 (cause unknown). Commits and uploads now happen in `~/iron-renaissance-git`, branch `upload`, with the GitHub noreply address. On December 25 the whole public history was rebuilt without private names, addresses and folder paths. Never push the Desktop repository to GitHub: it still holds the old versions.
 - Not done: a battle between two real computers, and playing the peace by hand.
+
+## Smarter computer, December 25, 2026
+- New in `sim.ts`: `wishes`, `study`, `deals`, `helpers`, `harbour`, `rampart`, `caution`, `weakSide`, `embark`, `voyage`, `sail`, `fit`, `grow`. Levels in `data.ts`: `DIFF`, `ADAPT`, `blend`, `rate`.
+- Measured: on Arno Valley every level beat the one below it from both sides of the map after 18 minutes; with equal goods the cleverest beat the simplest on Twin Lakes, both sides. One battle seed each, so this shows the order and not exact odds.
+- Fixed on the way: the horn (retreat) sent the second player's soldiers to the first player's hospital.
+- Checks: `node tests/sim/rules.ts` (8 groups), `node tests/sim/story.ts`, `node tests/sim/duel.ts 4 arno plain`.

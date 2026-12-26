@@ -22,7 +22,8 @@ Signs: `[x]` done and checked, `[~]` started, `[ ]` not started.
 **Order after A (December 25):** B6 weather and night, B7 heroes, B3 own machines, C3 spies, D6 and D7 daily challenge and medals. A4 boats and machines are drawn in between.
 
 ## Phases (owner's plan, December 25)
-- [~] Phase 1. The computer uses everything in the game and plays smart; five real levels and a sixth, "Fits you" (takes C5 with it)
+- [x] Phase 1. The computer uses nearly the whole game (walls, harbours, warships, landings, trade, every upgrade building) and plays smart; five real levels and a sixth, "Fits you" (C5). Homes send out people by themselves
+- [ ] Left from phase 1: the computer does not send out spy gliders, wagons or submarines yet; hear from the owner whether the new Normal is fair
 - [ ] Phase 2. Survival as an endless journey: a chain of lands, 2 to 6 waves in each, then everybody must pack up and move on (takes E4 with it)
 - [ ] Phase 3. Bosses from three parts (leader, army, trick), later as allies
 - [ ] Phase 4. Your own machine (B3): a rare reward from boss parts, only in Survival, not a switch

@@ -182,3 +182,8 @@ Owner's wish, in the normal game and not a switch. While `prep` runs (`World.pea
 
 ### New Game in sections (December 25, 2026)
 Owner's wish: not one big page. Five sections, one at a time: Way to play, Map, Kingdoms, Start, Extra rules. The line below always sums up the choices, and Back, Quick Battle and Begin Battle are always in view. New settings go into one of these sections. Browser tests press settings with `tests/press.ts`, which opens the right section first.
+
+## Computer levels and homes, December 25, 2026
+- Owner: the computer must be able to do everything in the game and be smart; five levels plus one that keeps adjusting to the player. Levels now differ in `mind` (0 to 4) as well as goods. Hard and Expert get fewer free goods than before (work 1.25 and 1.5, before 1.4 and 1.8), because they play better.
+- "Fits you": a hidden number from 0 to 4 in the player's settings. It changes after each battle, and by at most 0.6 during one. Battles against a friend, the tutorial and battles with admin help do not count.
+- Owner: few buildings that send out people, instead of many houses. House 20 places (was 8), 100 wood (was 50), a free villager every 45 s; Town Houses 60 places, every 20 s; Military Quarters 30 places, a free soldier every 40 s. Free villagers stop at 14 + 6 per kingdom level, so the army keeps its room (my choice, not yet confirmed). Not in Story Mode.

@@ -24,7 +24,7 @@ const pass = (page: Page, seconds: number) => run(page, `for (let i = 0; i < ${s
 test('every setting on the New Game page reaches the battle', async ({ page }) => {
   await settings(page); const want = { mode: 'Conquest', map: 'Twin Lakes', me: 'dragon', rival: 'bear', difficulty: 'Hard', prep: 10, supply: 'Rich', town: 2, band: 8, limit: 400, open: true }, extra = { speed: 'Fast', talk: false }
   const supply = await page.locator('[data-set="supply"]').evaluateAll(l => l.map(e => JSON.parse((e as HTMLElement).dataset.v!) as string)), level = await page.locator('[data-set="difficulty"]').evaluateAll(l => l.map(e => JSON.parse((e as HTMLElement).dataset.v!) as string))
-  expect(level).toHaveLength(5); want.supply = supply.at(-1)!; want.difficulty = level[3]
+  expect(level).toHaveLength(6); want.supply = supply.at(-1)!; want.difficulty = level[3]
   for (const [k, v] of Object.entries({ ...want, ...extra })) { await press(set(page, k, v)); await expect(set(page, k, v)).toHaveAttribute('aria-pressed', 'true') }
   await begin(page); expect(await run(page, 'return S.setup')).toMatchObject(want); expect(await run(page, 'return b.speed')).toBe('Fast')
   expect(await run<number>(page, 'return S.teams[0].tier')).toBe(2); expect(await run<number>(page, `return S.units.filter(u => !u.team && !['villager', 'king'].includes(u.t)).length`)).toBeGreaterThanOrEqual(10); expect(await run<number>(page, 'return W.seen.filter(c => c).length / W.seen.length')).toBeGreaterThan(.95)
@@ -52,7 +52,9 @@ test('hunting: archers bring down an animal and a villager carries the meat home
   const prey = await run<{ id: number; x: number; y: number } | null>(page, `const n = S.nodes.filter(n => n.k === 'beast' && !n.dead).sort((p, q) => Math.hypot(p.x - tc.x, p.y - tc.y) - Math.hypot(q.x - tc.x, q.y - tc.y))[0]; if (!n) return null; const u = [0, 1, 2].map(i => W.addUnit('archer', 0, n.x + 8, n.y + i * 1.5)), v = W.addUnit('villager', 0, n.x + 10, n.y + 6); W.step(); b.input.select(u.map(q => q.id)); b.r.look(n.x, n.y); window.hunters = u.map(q => q.id); window.porter = v.id; return { id: n.id, x: n.x, y: n.y }`); expect(prey).not.toBeNull()
   await page.waitForTimeout(400); const [x, y] = await run<[number, number]>(page, `const n = S.nodes.find(q => q.id === ${prey!.id}); return b.r.toScreen(n.x, n.y, .6)`); await page.mouse.move(x, y); await page.mouse.click(x, y, { button: 'right' })
   expect(await run<string[]>(page, `return window.hunters.map(i => W.uid.get(i).o?.k)`)).toEqual(['hunt', 'hunt', 'hunt'])
-  await pass(page, 40); expect(await run<boolean>(page, `const n = S.nodes.find(q => q.id === ${prey!.id}); return !n || !!n.dead`)).toBe(true)
+  // animals of a herd may stand on top of each other: follow the one that was really clicked
+  const { ids, near } = await run<{ ids: number[]; near: number }>(page, `const ids = [...new Set(window.hunters.map(i => W.uid.get(i).o.id))], n = S.nodes.find(q => q.id === ids[0]), p = S.nodes.find(q => q.id === ${prey!.id}); return { ids, near: n.k === 'beast' ? Math.hypot(n.x - p.x, n.y - p.y) : 99 }`); expect(ids).toHaveLength(1); expect(near).toBeLessThan(2.5)
+  await pass(page, 40); expect(await run<boolean>(page, `const n = S.nodes.find(q => q.id === ${ids[0]}); return !n || !!n.dead`)).toBe(true)
   const food = await run<number>(page, 'return S.teams[0].res.food'); await pass(page, 90); expect(await run<number>(page, 'return S.teams[0].res.food')).toBeGreaterThan(food)
 })
 

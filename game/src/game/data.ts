@@ -78,7 +78,7 @@ export interface BuildDef {
 const B = (d: BuildDef) => d
 export const BUILDS: Record<string, BuildDef> = {
   tc: B({ name: 'Town Center', cat: 'economy', w: 9, d: 8, hp: 2200, cost: { wood: 400, stone: 200 }, time: 90, tier: 9, pop: 10, drop: ['food', 'wood', 'stone', 'gold', 'iron'], hold: 4, trains: ['villager', 'militia', 'decoy'], dmg: 10, range: 17, rate: 1.6, proj: 'arrow', sight: 28, desc: 'The heart of the kingdom. Trains villagers and raises your kingdom level.' }),
-  house: B({ name: 'House', cat: 'economy', w: 7, d: 6, hp: 420, cost: { wood: 50 }, time: 14, tier: 1, pop: 8, desc: 'Raises the population limit by 8.' }),
+  house: B({ name: 'House', cat: 'economy', w: 7, d: 6, hp: 520, cost: { wood: 100 }, time: 20, tier: 1, pop: 20, desc: 'Room for 20 more people. A new villager comes out by himself every 45 seconds, for free.' }),
   farm: B({ name: 'Farm', cat: 'economy', w: 14, d: 10, hp: 320, cost: { wood: 70 }, time: 14, tier: 1, drop: ['food'], needs: undefined, flat: true, desc: 'Up to five farmers grow and store food here.' }),
   lumber: B({ name: 'Lumber Mill', cat: 'economy', w: 10, d: 7, hp: 480, cost: { wood: 90 }, time: 16, tier: 1, drop: ['wood'], desc: 'Timber storage. Build beside a forest for short trips.' }),
   goldmine: B({ name: 'Gold Mine', cat: 'economy', w: 10, d: 9, hp: 560, cost: { wood: 100 }, time: 18, tier: 1, drop: ['gold'], needs: 'gold', desc: 'Must stand on a gold deposit. Miners work 80% faster.' }),
@@ -110,8 +110,8 @@ export const BUILDS: Record<string, BuildDef> = {
   keep: B({ name: 'Royal Keep', cat: 'royal', w: 14, d: 14, hp: 2600, cost: { stone: 320, wood: 120 }, time: 52, tier: 3, hold: 10, dmg: 16, range: 21, rate: 1.0, proj: 'arrow', sight: 30, desc: 'Stone refuge for the King and nine others. Every soldier inside adds to its arrows. Dig a secret passage from it, so the King can slip away.' }),
   guardhq: B({ name: 'Royal Guard Hall', cat: 'royal', w: 12, d: 11, hp: 2200, cost: { stone: 260, wood: 160, gold: 120 }, time: 48, tier: 4, hold: 12, trains: ['guard'], dmg: 18, range: 20, rate: 1.1, proj: 'bolt', sight: 28, desc: 'Trains royal guards and shelters the King among them. While it stands the King takes 25% less damage.' }),
   hillcastle: B({ name: 'Hill Castle', cat: 'royal', w: 20, d: 18, hp: 6000, cost: { stone: 900, wood: 300, gold: 400, iron: 200 }, time: 110, tier: 5, hold: 20, dmg: 60, range: 28, rate: 1.8, proj: 'ball', splash: 1.8, sight: 40, desc: 'The last refuge. Terraced walls, cannon, and room for the King and nineteen defenders. A secret passage can lead out of it.' }),
-  residence: B({ name: 'Town Houses', cat: 'economy', w: 14, d: 10, hp: 1300, cost: { wood: 160, stone: 180, gold: 40 }, time: 38, tier: 4, pop: 24, desc: 'A cobbled block of family houses. Raises the population limit by 24.' }),
-  quarters: B({ name: 'Military Quarters', cat: 'military', w: 12, d: 9, hp: 1000, cost: { wood: 200, stone: 60 }, time: 30, tier: 3, pop: 14, desc: 'Bunks and drill yard. Raises the population limit by 14 and recruits train 10% faster.' }),
+  residence: B({ name: 'Town Houses', cat: 'economy', w: 14, d: 10, hp: 1300, cost: { wood: 160, stone: 180, gold: 40 }, time: 38, tier: 4, pop: 60, desc: 'A cobbled block of family houses. Room for 60 more people, and a free villager every 20 seconds.' }),
+  quarters: B({ name: 'Military Quarters', cat: 'military', w: 12, d: 9, hp: 1000, cost: { wood: 200, stone: 60 }, time: 30, tier: 3, pop: 30, desc: 'Bunks and drill yard. Room for 30 more people. A free soldier reports for duty every 40 seconds, and all training is 10% faster.' }),
   forge: B({ name: 'Royal Forge', cat: 'military', w: 12, d: 10, hp: 1300, cost: { stone: 220, iron: 120, gold: 100 }, time: 46, tier: 4, mill: -3, research: ['gunpowder', 'barding'], desc: 'Master smiths. Teaches gunpowder and barding.' }),
   platform: B({ name: 'Archer Platform', cat: 'defence', w: 4, d: 4, hp: 320, cost: { wood: 60 }, time: 12, tier: 1, dmg: 7, range: 15, rate: 1.7, proj: 'arrow', sight: 20, desc: 'A quick timber stand with two archers. Your first real defence.' }),
   cauldron: B({ name: 'Boiling Oil', cat: 'defence', w: 4, d: 4, hp: 420, cost: { wood: 60, iron: 40 }, time: 16, tier: 3, dmg: 34, range: 7, rate: 3, proj: 'rock', splash: 2.4, sight: 12, desc: 'Pours burning oil on anything that comes to the wall.' }),
@@ -225,13 +225,32 @@ export const MAPS: Record<string, { file: string; blurb: string; unfinished?: tr
   'The Fjords': { file: 'fjords', blurb: 'Two arms of water make every army zigzag.' },
 }
 export const READY = Object.keys(MAPS).filter(n => !MAPS[n].unfinished)
-/** `work` is how much the computer's villagers bring in, against the usual. */
-export const DIFF: Record<string, { wave: number; think: number; start: number; work: number; label: string }> = {
-  Beginner: { wave: .45, think: 2.4, start: .6, work: .65, label: 'Slow and gentle. For your first battles.' }, Easy: { wave: .65, think: 1.7, start: .8, work: .82, label: 'Forgiving. Good for learning.' }, Normal: { wave: 1, think: 1, start: 1, work: 1, label: 'A fair fight.' },
-  Hard: { wave: 1.35, think: .75, start: 1.4, work: 1.4, label: 'The enemy opens stronger and reacts faster.' }, Expert: { wave: 1.75, think: .55, start: 2, work: 1.8, label: 'No mercy.' },
+/** How the computer plays. `work` is how much its villagers bring in, against the usual. `mind` is how clever it is, 0 to 4: whether it trades, retreats, looks for the weak side, and so on. */
+export interface Level { wave: number; think: number; start: number; work: number; mind: number; label: string }
+export const DIFF: Record<string, Level> = {
+  Beginner: { wave: .45, think: 2.4, start: .6, work: .65, mind: 0, label: 'Slow and gentle. For your first battles.' }, Easy: { wave: .65, think: 1.7, start: .8, work: .82, mind: 1, label: 'Forgiving. It trades and builds walls.' }, Normal: { wave: 1, think: 1, start: 1, work: 1, mind: 2, label: 'A fair fight. It picks soldiers that beat yours and turns back when it is losing.' },
+  Hard: { wave: 1.35, think: .75, start: 1.25, work: 1.25, mind: 3, label: 'Clever. It waits for the right moment and strikes your weak side.' }, Expert: { wave: 1.75, think: .55, start: 1.6, work: 1.5, mind: 4, label: 'No mercy. It makes few mistakes and saves its wounded.' },
+}
+/** The sixth level has no numbers of its own: it stands somewhere between the five, at the player's strength. */
+export const ADAPT = 'Fits you', FITS = 'Learns how good you are. Harder after you win, easier after you lose.'
+export const levelLabel = (d: string) => d === ADAPT ? FITS : (DIFF[d] ?? DIFF.Normal).label
+/** A level between the five: 0 is Beginner, 4 is Expert. */
+export function blend(at: number): Level {
+  const L = Object.values(DIFF), k = Math.max(0, Math.min(4, at)), a = Math.min(3, Math.floor(k)), f = k - a, m = (q: 'wave' | 'think' | 'start' | 'work' | 'mind') => L[a][q] + (L[a + 1][q] - L[a][q]) * f
+  return { wave: m('wave'), think: m('think'), start: m('start'), work: m('work'), mind: m('mind'), label: FITS }
+}
+export const levelOf = (q: { difficulty: string; skill?: number }): Level => q.difficulty === ADAPT ? blend(q.skill ?? 1.5) : DIFF[q.difficulty] ?? DIFF.Normal
+/** The player's strength after a battle, 0 to 4. A quick win counts for more, a long hard loss for less. Battles on the five fixed levels teach it something too. */
+export function rate(skill: number, difficulty: string, win: boolean, minutes: number) {
+  const at = Object.keys(DIFF).indexOf(difficulty), step = win ? (minutes < 15 ? .5 : .35) : (minutes > 25 ? .2 : .35); let k = skill
+  if (at < 0) k += win ? step : -step; else if (win && at + .3 > k) k += Math.min(1, (at + .3 - k) * .6); else if (!win && at - .3 < k) k -= Math.min(1, (k - at + .3) * .6)
+  return Math.round(Math.max(0, Math.min(4, k)) * 100) / 100
 }
 /** How much a delivered load is worth, for you and for the rival. Deposits still shrink by the plain amount, so they last. */
 export const YIELD = [2.5, 1.5]
+/** Homes that send out people by themselves: seconds between two. Villagers stop coming at `folk` for the kingdom's level; soldiers stop when there is little room left. */
+export const GROWS: Record<string, number> = { house: 45, residence: 20, quarters: 40 }
+export const folk = (tier: number) => 14 + tier * 6
 /** Gold a second from taxes: the hall pays per kingdom level, each house a little. */
 export const TAX = { hall: 1, house: .12 }
 export const SUPPLY: Record<string, Record<Res, number>> = {
@@ -240,7 +259,7 @@ export const SUPPLY: Record<string, Record<Res, number>> = {
 
 /** What each building is for, in a few words, with the icon shown on its button. */
 export const ROLE: Record<string, [string, string]> = {
-  tc: ['crown', 'Heart of the town: trains villagers'], house: ['house', 'More room: raises your population limit'], farm: ['wheat', 'Grows food'], lumber: ['axe', 'Wood drop-off beside a forest'], goldmine: ['coins', 'Digs gold from a gold deposit'], ironmine: ['iron', 'Digs iron from an iron deposit'], quarry: ['stone', 'Cuts stone from a stone deposit'], warehouse: ['crate', 'Stores every resource close by'], windmill: ['mill', 'Makes nearby farms grow more'], market: ['scales', 'Trade, and a steady flow of gold'], orchard: ['apple', 'Food with no farmers needed'], dock: ['ship', 'Builds boats and lands fish'], smelter: ['ingot', 'Faster gold and iron'], works: ['works', 'Faster work, repeating ballistas'], guildhall: ['seal', 'Grants one extra royal decree'],
+  tc: ['crown', 'Heart of the town: trains villagers'], house: ['house', 'Room for 20 people, and free villagers'], farm: ['wheat', 'Grows food'], lumber: ['axe', 'Wood drop-off beside a forest'], goldmine: ['coins', 'Digs gold from a gold deposit'], ironmine: ['iron', 'Digs iron from an iron deposit'], quarry: ['stone', 'Cuts stone from a stone deposit'], warehouse: ['crate', 'Stores every resource close by'], windmill: ['mill', 'Makes nearby farms grow more'], market: ['scales', 'Trade, and a steady flow of gold'], orchard: ['apple', 'Food with no farmers needed'], dock: ['ship', 'Builds boats and lands fish'], smelter: ['ingot', 'Faster gold and iron'], works: ['works', 'Faster work, repeating ballistas'], guildhall: ['seal', 'Grants one extra royal decree'],
   barracks: ['sword', 'Trains your army on foot'], range: ['bow', 'Trains archers and musketeers'], camp: ['leaf', 'Trains foresters who hide in the woods'], blacksmith: ['anvil', 'Stronger weapons and armour'], stables: ['horse', 'Trains cavalry and royal wagons'], hospital: ['cross', 'Heals soldiers, trains medics'], academy: ['book', 'Research new ideas'], siege: ['ballistics', 'Builds cannon and siege engines'], glider: ['wing', 'Builds flying machines'], training: ['target', 'New soldiers arrive experienced'], tunnel: ['tunnel', 'Secret way under the enemy'], tunnelexit: ['shovel', 'The far end of a tunnel'], residence: ['house', 'Room for 24 more people'], quarters: ['military', 'More soldiers, trained faster'], forge: ['furnace', 'Gunpowder and horse armour'], platform: ['javelins', 'Cheap early arrows'], cauldron: ['fire', 'Burns whoever reaches the wall'], alchemist: ['wildfire', 'Fire arrows and better healing'], observatory: ['telescope', 'Lights up a huge area'], lighthouse: ['beacon', 'Keeps the map bright around it'], university: ['tome', 'The finest upgrades'], cathedral: ['dome', 'Heals your army everywhere'],
   lodge: ['royal', 'Small shelter for the King'], keep: ['keep', 'Stone shelter for the King'], fort: ['castle', 'Yours while your people are inside'], guardhq: ['halberd', 'Royal guards, safer King'], hillcastle: ['castle', 'The strongest shelter of all'], palisade: ['fence', 'Cheap timber wall'], palgate: ['timbergate', 'A way through your fence'], spikes: ['spikes', 'Stops charging cavalry'], treehouse: ['eye', 'Sees far, spots hidden enemies'], tower: ['tower', 'Early warning and arrows'], wall: ['wall', 'Strong wall against armies'], gate: ['gate', 'Fortified way through a wall'], archertower: ['arrows', 'Rapid arrows'], ballista: ['bolt', 'Stops cavalry and engines'], cannontower: ['cannon', 'Heaviest defence'],
 }
