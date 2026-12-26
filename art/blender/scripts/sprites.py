@@ -176,6 +176,15 @@ def ox(what='roll,open,wreck', r=None):
 def oxlook():
     """A quick look: LOOK=asset,asset DIR=0,1 PPMX=36, one step each."""
     ground_sheet('o_look', [(f'{n}.{r}', n, DIRS[r], 1) for n in os.environ.get('LOOK', 'iron_ox').split(',') for r in map(int, os.environ.get('DIR', '0,1').split(','))], ppm=int(os.environ.get('PPMX', 48)))
+OWN = dict(body=('runner', 'fortress', 'beetle'), gun=('cannon', 'pipes', 'bow', 'dragon'), extra=('plates', 'sails', 'drum', 'horn'))
+def own():
+    """Machines made from boss parts: each part alone, so the game can stack them. Sharp, because they are looked at closely."""
+    P = int(os.environ.get('PPMX', 66)); D5 = list(enumerate(DIRS))  # small sheets: a large one is written to disk in tiles while it is drawn
+    for k in OWN['body']:
+        for i in range(5): ground_sheet(f'n_{k}{i}', [(f'own_{k}.azure.' + (f'walk{i - 1}' if i else 'idle0') + f'.{r}', f'own_{k}', th, 1, *((None, D(36 * (i - 1) / 4)) if i else ())) for r, th in D5], ppm=P, maxw=1300)
+    for k in OWN['gun']:
+        for n, f in (('idle0', 1), ('act0', 8), ('act1', 14), ('act2', 22)): ground_sheet(f'n_{k}_{n}', [(f'own_{k}.azure.{n}.{r}', f'own_{k}', th, f) for r, th in D5], ppm=P, plane='none', maxw=1300)
+    for k in OWN['extra']: ground_sheet(f'n_{k}', [(f'own_{k}.azure.idle0.{r}', f'own_{k}', th, 1) for r, th in D5], ppm=P, plane='none', maxw=1300)
 def broken():
     """Three break-down stages cut from the real models. One side is rendered; the game recolours the team cloth for the other."""
     st = {**B_AZ, **B_NEW}

@@ -1,0 +1,15 @@
+import { expect, test } from '@playwright/test'
+import { press } from './press.ts'
+
+test('Survival: parts of three bosses become a machine of your own', async ({ page }, info) => {
+  test.setTimeout(90_000); const errors: string[] = []; page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) }); await page.goto(process.env.GAME_URL ?? '/')
+  await page.evaluate(() => { const p = JSON.parse(localStorage.getItem('irPrefs') ?? '{}'); localStorage.setItem('irPrefs', JSON.stringify({ ...p, mode: 'Survival', map: 'Arno Valley', prep: 5 })) }); await page.reload()
+  await press(page.getByRole('button', { name: 'New Game', exact: true })); await press(page.getByRole('button', { name: /Begin Battle/ })); await page.waitForFunction(() => (window as any).ir.battle?.steps > 5, null, { timeout: 40_000 })
+  const run = (js: string) => page.evaluate(`(() => { const b = ir.battle, W = b.world, S = W.s, tc = W.tc(0); ${js} })()`) as Promise<any>, gear = page.getByRole('button', { name: 'Your own machine' })
+  await expect(gear).toBeHidden(); await run(`S.wave.next = 9999; for (const r in S.teams[0].res) S.teams[0].res[r] = 3000; for (let i = 0; i < 3; i++) W.addBuilding('house', tc.x + 30, tc.y - 10 + i * 12, 0, 0, 1); const u = W.addUnit('hordeking', 1, tc.x + 30, tc.y + 40); u.trick = 'mend'; u.name = 'Osric'; W.hurt(u, 1e6, tc.id, 'blast', 0)`)
+  await expect(gear).toBeVisible(); expect(await run('return S.trek.parts.length')).toBe(1); await gear.click(); await expect(page.getByRole('heading', { name: 'Your Own Machine' })).toBeVisible(); await expect(page.getByRole('button', { name: /^Build it/ })).toBeDisabled(); await page.getByRole('button', { name: 'Back to battle' }).click()
+  await run(`S.trek.parts = ['runner', 'fortress', 'beetle', 'cannon', 'pipes', 'bow', 'dragon', 'plates', 'sails', 'drum', 'horn']`); await gear.click(); for (const p of ['Fortress', 'Great cannon', 'Iron plates']) await page.getByRole('button', { name: p }).click()
+  await expect(page.locator('.bench .own img')).toHaveCount(3); expect(await page.locator('.bench img').evaluateAll(l => l.every(i => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 20))).toBe(true); await expect(page.locator('.bench')).not.toContainText('The Mountain'); await page.screenshot({ path: info.outputPath('workshop.png') })
+  await page.getByRole('button', { name: /^Build it/ }).click(); await run('for (let i = 0; i < 1800 && !W.machine(); i++) W.step()'); expect(await run('return W.machine().t + S.trek.parts.length')).toBe('own:fortress.cannon.plates8'); await expect(page.locator('.toasts')).toContainText('The Mountain')
+  await run('const m = W.machine(); b.input.select([m.id]); b.r.look(m.x, m.y)'); await page.keyboard.press('Space'); await page.waitForFunction(() => (window as any).ir.battle.r.art.has('own')); await page.waitForTimeout(600); await page.screenshot({ path: info.outputPath('machine.png') }); expect(errors).toEqual([])
+})

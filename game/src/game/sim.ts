@@ -3,6 +3,7 @@ import { GENERALS, kingdom, kingdomId, rivalOf } from './rivals.ts'
 import { SKY, skyAt } from './weather.ts'
 import { ADAPT, blend, BOSSES, BUILDS, CARDS, DIFF, folk, GROWS, levelOf, POWERS, RARITY_WEIGHT, RES, SUPPLY, TAX, TC_SIZE, TECHS, TIER_COST, TIER_TIME, UNITS, YIELD } from './data.ts'
 import type { Cls, Cost, Level, Mods, Res } from './data.ts'
+import { keyOf, PARTS, partsOf, REACH as ROUND, SECRET, spoil } from './craft.ts'
 import { firstTrek, force, newRoad, PACK, STYLES } from './trek.ts'
 import type { Carry, Trek } from './trek.ts'
 import { OATH, OLD, TRICK, TRICKS, vigour } from './lords.ts'
@@ -412,10 +413,20 @@ export class World {
     const b = this.bid.get(id), d = UNITS[t]; if (!b || b.p < 1 || b.team !== team) return ''; if (t === 'decoy' && (this.s.units.some(u => u.t === t && u.team === team) || this.s.blds.some(q => q.team === team && q.q.some(i => i.t === t)))) return 'You already have a decoy King'; if (this.s.teams[team].tier < d.tier) return `Unlocks at level ${d.tier}`; if (!this.can(team, d.cost)) return 'Not enough resources'
     this.pay(team, d.cost); b.q.push({ k: 'unit', t, p: 0, loop }); return ''
   }
+  /** The machine whose horn can be heard, looked up once a second. */ private horn = 0
+  /** What the drum and the horn of your machine do. */
+  private tune() { const m = this.machine(), x = m && !m.in ? partsOf(m.t)![2] : ''; this.horn = x === 'horn' ? m!.id : 0; if (x === 'drum') this.around(m!.x, m!.y, ROUND, u => { if (!u.team && !UNITS[u.t].engine && u.hp > 0) u.hp = Math.min(u.max, u.hp + 1.5) }) }
+  /** Your own machine: alive, or being built. Only one at a time. */
+  machine() { return this.s.units.find(u => !u.team && !!partsOf(u.t)) } making() { return this.s.blds.find(b => !b.team && b.q.some(i => !!partsOf(i.t))) }
+  /** Builds a machine from three parts at your hall. The parts are used up. */
+  craft(body: string, gun: string, extra: string): string {
+    const J = this.s.trek, have = J?.parts ?? [], want = [body, gun, extra], t = keyOf(body, gun, extra), tc = this.tc(0); if (!J || !UNITS[t]) return 'Choose a body, a weapon and an extra'; if (want.some(p => !have.includes(p))) return 'You do not have that part'
+    if (this.machine() || this.making()) return 'You can have one machine at a time'; if (!tc || tc.p < 1) return 'You need your hall'; const no = this.train(tc.id, t); if (no) return no; J.parts = have.filter((p, i) => !want.includes(p) || have.indexOf(p) !== i); return ''
+  }
   research(id: number, t: string, team = 0): string { const b = this.bid.get(id), T = TECHS[t], l = this.tech(team, t); if (!b || b.p < 1) return ''; if (l >= T.levels) return 'Fully researched'; if (this.s.blds.some(q => q.team === team && q.q.some(i => i.t === t))) return 'Already in progress'; const c = this.techCost(t, team); if (!this.can(team, c)) return 'Not enough resources'; this.pay(team, c); b.q.push({ k: 'tech', t, p: 0 }); return '' }
   techCost(t: string, team: number): Cost { const l = this.tech(team, t) + 1; return Object.fromEntries(Object.entries(TECHS[t].cost).map(([k, v]) => [k, v! * l])) }
   tierUp(id: number, team = 0): string { const b = this.bid.get(id), T = this.s.teams[team]; if (!b || b.t !== 'tc') return ''; if (T.tier >= 5) return 'Highest level reached'; if (b.q.some(i => i.k === 'tier')) return 'Already in progress'; const c = TIER_COST[T.tier]; if (!this.can(team, c)) return 'Not enough resources'; this.pay(team, c); b.q.push({ k: 'tier', t: 'tier', p: 0 }); return '' }
-  cancel(id: number, i: number, team?: number) { void team; const b = this.bid.get(id), it = b?.q[i]; if (!b || !it) return; const c = it.k === 'unit' ? UNITS[it.t].cost : it.k === 'tier' ? TIER_COST[this.s.teams[b.team].tier] : this.techCost(it.t, b.team); this.pay(b.team, c, -1); b.q.splice(i, 1) }
+  cancel(id: number, i: number, team?: number) { void team; const b = this.bid.get(id), it = b?.q[i]; if (!b || !it) return; const c = it.k === 'unit' ? UNITS[it.t].cost : it.k === 'tier' ? TIER_COST[this.s.teams[b.team].tier] : this.techCost(it.t, b.team); this.pay(b.team, c, -1); b.q.splice(i, 1); const own = partsOf(it.t); if (own && this.s.trek) (this.s.trek.parts ??= []).push(...own) }
   rally(id: number, x: number, y: number, target?: number, team?: number) { void team; const b = this.bid.get(id); if (b) { b.rx = x; b.ry = y; b.rid = target } }
   trade(r: Res, buy: boolean, team = 0): string { const S = this.s, R = S.teams[team].res, p = S.px[r]; if (buy) { const c = Math.round(100 * p * 1.15); if (R.gold < c) return 'Not enough gold'; R.gold -= c; R[r] += 100; S.px[r] = Math.min(4, p * 1.08) } else { if (R[r] < 100) return `Not enough ${r}`; R[r] -= 100; R.gold += Math.round(100 * p * .7); S.px[r] = Math.max(.25, p * .93) } return '' }
   choose(card: string, team = 0) {
@@ -469,7 +480,7 @@ export class World {
     this.hulls(); this.elbows()
     if (S.tick % 10 === 0) for (const t of [0, 1]) this.crown(t); if (S.over) return
     for (const b of [...S.blds]) this.bld(b)
-    if (S.setup.weather && S.tick % 20 === 0) this.weather(true); if (S.setup.heroes && S.tick % 20 === 0) this.heroes(); if (S.tick % 4 === 0) this.graze(); this.shots(); if (S.tick % 8 === 0) { this.fog(); this.stealth() }
+    if (S.trek && S.tick % 20 === 0) this.tune(); if (S.setup.weather && S.tick % 20 === 0) this.weather(true); if (S.setup.heroes && S.tick % 20 === 0) this.heroes(); if (S.tick % 4 === 0) this.graze(); this.shots(); if (S.tick % 8 === 0) { this.fog(); this.stealth() }
     if (S.setup.mode === 'Castle Siege' && S.tick % 20 === 0) this.siege()
     if ((S.setup.finds || S.setup.forts) && S.tick % 10 === 0) this.seek()
     if (this.stage) this.stage.step(); else if (S.setup.mode === 'Survival') this.waves(); else if (S.setup.friend) this.pair(); else this.rival()
@@ -740,7 +751,7 @@ export class World {
     if (t.team === 0 && this.god(0, 'safe')) return
     if (t.in || t.still || t.bound !== undefined) return; if (t.t === 'king' && this.has('guardhq', t.team)) raw *= .75; if (UNITS[t.t].mounted) raw *= 1 - .15 * this.tech(t.team, 'barding'); if (UNITS[t.t].engine && how === 'shot') raw *= 1 + .3 * this.tech(team, 'wildfire')
     if (t.hp <= 0) return; const S = this.s, g = this.grp(t.t); t.loud = S.time; t.cov = undefined; { const a = this.uid.get(src); if (a) { a.loud = S.time; a.cov = undefined } } let arm = UNITS[t.t].armor + this.add(t.team, 'armor_' + g) + (g === 'worker' ? 0 : this.tech(t.team, 'plate')); if (t.team === 1) { const e = S.units.find(o => o.t === 'emperor'); if (e && Math.hypot(e.x - t.x, e.y - t.y) < 14) arm += 4 }
-    let d = Math.max(raw * .2, raw - arm); if (how === 'shot' && g === 'infantry') d *= this.mul(t.team, 'arrowproof'); if (t.team === 0 && S.buffs.iron > S.time) d *= .5; if (this.led(t, 'wallTo')) d *= 1 - HERO.shield; if (t.ward && t.ward > S.time) d *= .5; if (t.trick && this.allied(t)) d *= 1 - OATH.less; t.hp -= d; if (t.hp <= 0 && t.trick === 'rise' && !t.risen) { t.risen = true; t.hp = t.max / 2; this.ev.push({ k: 'power' }, { k: 'msg', s: `${t.name} gets up again!` }); return } const a = this.uid.get(src)
+    let d = Math.max(raw * .2, raw - arm); if (how === 'shot' && g === 'infantry') d *= this.mul(t.team, 'arrowproof'); if (t.team === 0 && S.buffs.iron > S.time) d *= .5; if (this.horn && t.team === 1 && team === 0) { const h = this.uid.get(this.horn), w = this.uid.get(src); if (h && w && w !== h && Math.hypot(h.x - w.x, h.y - w.y) < ROUND) d *= 1.2 } if (how === 'shot' && partsOf(t.t)?.[0] === 'beetle') d *= .6; if (this.led(t, 'wallTo')) d *= 1 - HERO.shield; if (t.ward && t.ward > S.time) d *= .5; if (t.trick && this.allied(t)) d *= 1 - OATH.less; t.hp -= d; if (t.hp <= 0 && t.trick === 'rise' && !t.risen) { t.risen = true; t.hp = t.max / 2; this.ev.push({ k: 'power' }, { k: 'msg', s: `${t.name} gets up again!` }); return } const a = this.uid.get(src)
     if (how !== 'blast' || this.rnd() < .4) this.ev.push({ k: 'blood', x: t.x, y: t.y, t: t.t }); if (this.human(t.team) && S.tick % 5 === 0) this.ev.push({ to: t.team, k: 'alarm', x: t.x, y: t.y, t: t.t })
     if (a) this.rouse(t.x, t.y, t.team, a.id)
     if (a && (!t.o || t.o.k === 'guard') && !t.tg && t.t !== 'villager' && !t.hold) { t.tg = a.id; t.path = null; t.rp = 0 } if (a && t.t === 'villager' && t.team === 1 && UNITS[a.t].cls !== 'worker') { const c = this.tc(1); if (c && t.o?.k !== 'move') { t.q = []; const job = t.job; t.o = { k: 'move', x: c.x, y: c.y - 8 }; this.reset(t); t.job = job } }
@@ -780,6 +791,7 @@ export class World {
     const S = this.s; if (t.t === 'decoy') this.news({ k: 'msg' }, t.team, 'Your decoy King has fallen', 'That was only a decoy King'); if (UNITS[t.t].hold) for (const p of this.aboard(t.id)) { this.alight(p, true); if (UNITS[t.t].fly || UNITS[t.t].naval) p.hp = Math.max(1, p.hp * .5) }
     S.units.splice(S.units.indexOf(t), 1); this.uid.delete(t.id); this.ev.push({ k: 'die', x: t.x, y: t.y, t: t.t, team: t.team, n: t.dir })
     if (t.t === 'king') { S.over = t.team === 0 ? { win: false, why: this.stage?.m.killed ?? 'The King is dead.' } : { win: true, why: 'The enemy King is dead.', how: 'killed' }; this.ev.push({ k: 'over' }) }
+    if (t.trick && t.team === 1 && S.trek) { const n = spoil(S.trek.parts ??= [], () => this.rnd()); S.trek.parts.push(n); this.ev.push({ k: 'part', s: PARTS[n].name }) } if (!t.team && partsOf(t.t)) this.ev.push({ k: 'msg', s: `${UNITS[t.t].name} is destroyed` })
     const p = UNITS[t.t].boss && Object.entries(POWERS).find(([, q]) => q.from === t.t); if (p) { S.powers.push({ id: p[0], charges: p[1].charges, until: S.wave.n + 3 }); while (S.powers.length > 2) S.powers.shift(); this.ev.push({ k: 'msg', s: `${t.name?.split(',')[0] ?? UNITS[t.t].name} slain. Captured: ${p[1].name}` }) }
   }
   hurtB(b: Building, raw: number, team: number, src = 0) {
@@ -889,7 +901,7 @@ u.ph = 'work'; b.wk++; this.bustle(u, b, R)
     if (GROWS[b.t] && S.setup.mode !== 'Story') this.grow(b, fast)
     const it = b.q[0]; if (!it) return
     const run = this.juice(b)
-    if (it.k === 'unit') { const u = UNITS[it.t]; if (it.p === 0 && this.pop(b.team) + this.coming(b.team) + u.pop > this.popCap(b.team) - (!this.human(b.team) && !u.naval && !['worker', 'support', 'transport'].includes(u.cls) && this.popCap(b.team) > 60 && (this.has('dock', b.team) || this.has('hospital', b.team)) ? 10 : 0)) { if (S.tick % 200 === 0 && this.human(b.team)) this.ev.push({ to: b.team, k: 'msg', s: this.popCap(b.team) >= this.most(b.team) ? `Your kingdom is full: ${this.most(b.team)} people` : 'Not enough houses' }); return } it.p += fast * run * DT / u.time * this.mul(b.team, 'train') * (1 + .2 * this.tech(b.team, 'logistics')) * (this.has('quarters', b.team) ? 1.1 : 1) * (u.engine ? 1 + .2 * this.tech(b.team, 'parts') : 1); if (it.p >= 1) { b.q.shift(); this.spawn(b, it.t); if (it.loop && this.can(b.team, u.cost)) { this.pay(b.team, u.cost); b.q.push({ ...it, p: 0 }) } } }
+    if (it.k === 'unit') { const u = UNITS[it.t]; if (it.p === 0 && this.pop(b.team) + this.coming(b.team) + u.pop > this.popCap(b.team) - (!this.human(b.team) && !u.naval && !['worker', 'support', 'transport'].includes(u.cls) && this.popCap(b.team) > 60 && (this.has('dock', b.team) || this.has('hospital', b.team)) ? 10 : 0)) { if (S.tick % 200 === 0 && this.human(b.team)) this.ev.push({ to: b.team, k: 'msg', s: this.popCap(b.team) >= this.most(b.team) ? `Your kingdom is full: ${this.most(b.team)} people` : 'Not enough houses' }); return } it.p += fast * run * DT / u.time * this.mul(b.team, 'train') * (1 + .2 * this.tech(b.team, 'logistics')) * (this.has('quarters', b.team) ? 1.1 : 1) * (u.engine ? 1 + .2 * this.tech(b.team, 'parts') : 1); if (it.p >= 1) { b.q.shift(); this.spawn(b, it.t); const own = partsOf(it.t); if (own && S.trek) { S.trek.built = (S.trek.built ?? 0) + 1; this.ev.push({ k: 'own', s: SECRET[own.join('.')] ? `A secret machine: ${UNITS[it.t].name}!` : `${UNITS[it.t].name} is ready` }) } if (it.loop && this.can(b.team, u.cost)) { this.pay(b.team, u.cost); b.q.push({ ...it, p: 0 }) } } }
     else if (it.k === 'tech') { it.p += fast * run * DT / TECHS[it.t].time; if (it.p >= 1) { b.q.shift(); T.tech[it.t] = (T.tech[it.t] ?? 0) + 1; this.remod(b.team); if (this.human(b.team)) this.ev.push({ to: b.team, k: 'msg', s: `${TECHS[it.t].name} ${['I', 'II', 'III'][T.tech[it.t] - 1]} researched` }) } }
     else { it.p += fast * DT / TIER_TIME[T.tier]; if (it.p >= 1) { b.q.shift(); this.levelUp(b) } }
   }

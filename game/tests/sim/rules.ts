@@ -1,5 +1,6 @@
 /** Focused rule checks. Run: node tests/sim/rules.ts     The groups share nothing, so they are dealt into eight hands and two run at a time.
  *  One hand alone: node tests/sim/rules.ts 3     Only the groups with a word in them: ONLY=slip node tests/sim/rules.ts 0 */
+import { PARTS, SECRET } from '../../src/game/craft.ts'
 import { uvToXY, KEEP } from '../../src/game/sim.ts'
 import { existsSync, readFileSync } from 'node:fs'
 import { spawn } from 'node:child_process'
@@ -11,7 +12,7 @@ import { skyAt } from '../../src/game/weather.ts'
 import { KINGDOMS } from '../../src/game/rivals.ts'
 import { GUIDE } from '../../src/game/guide.ts'
 import { ADAPT, blend, BUILDS, CARDS, DIFF, folk, GROWS, MAPS, rate, POWERS, TECHS, UNITS } from '../../src/game/data.ts'
-import { depart, ready, PACK, NEAR } from '../../src/game/trek.ts'
+import { depart, newRoad, ready, PACK, NEAR } from '../../src/game/trek.ts'
 import { TRICKS } from '../../src/game/lords.ts'
 const JOBS = 8, only = process.argv[2] === undefined ? -1 : Number(process.argv[2]); let turn = 0
 if (only < 0) {
@@ -304,4 +305,23 @@ part(() => { // a building slides to the nearest free ground, and never blocks a
   const l = W.s.nodes.filter((q: any) => ['gold', 'stone', 'iron'].includes(q.k) && Math.hypot(q.x - t.x, q.y - t.y) < 75), no: string[] = []; for (const d of l) { for (let i = 0; i < 12; i++) { const p = W.slide('house', d.x + Math.cos(i) * 8, d.y + Math.sin(i) * 8, i % 2, 0); if (p.ok) W.addBuilding('house', p.x, p.y, i % 2, 0, 1) } const b = ({ gold: 'goldmine', stone: 'quarry', iron: 'ironmine' } as any)[d.k]; if (!W.slide(b, d.x + 3, d.y, 0, 0).ok) no.push(b) } ok('a mine fits however many houses stand round it', l.length > 2 && !no.length, `${l.length} deposits ${no.join()}`); ok('the kept ground is shown', W.keeps(t.x, t.y, 0).length >= 1); ok('nothing slides into the dark', (W.seen.fill(0), !W.slide('house', t.x + 40, t.y, 0, 0).ok)) })
 part(() => { // big guns can hit a farm, though its middle is only a field
   const W = make(), k = W.king(0), f = spot(W, 'farm', k.x + 30, k.y - 24), b = W.addBuilding('farm', f.x, f.y, 0, 0, 1), g = W.addUnit('cannon', 1, f.x + 18, f.y - 6), hp = b.hp; g.o = { k: 'attack', id: b.id }; run(W, 25, () => b.hp < hp); ok('a cannon breaks a farm', b.hp < hp, `${b.hp} of ${hp}`) })
+part(() => { // your own machine from boss parts
+  const W: any = make(), S = W.s, J = S.trek, tc = W.tc(0); S.wave.next = 9999; const down = (n: number) => { for (let i = 0; i < n; i++) { const b = W.addUnit('hordeking', 1, tc.x + 40, tc.y); b.trick = 'mend'; b.name = 'X'; W.hurt(b, 1e6, tc.id, 'blast', 0) } }
+  down(3); ok('three bosses give a body, a weapon and an extra', J.parts.length === 3 && new Set(J.parts.map((q: string) => PARTS[q].slot)).size === 3, J.parts.join()); down(6); ok('the first nine parts are all different', new Set(J.parts).size === 9, J.parts.join()); J.parts = Object.keys(PARTS)
+  ok('no list of units shows the machines', !Object.keys(UNITS).some(k => k.startsWith('own:')) && !!UNITS['own:beetle.dragon.plates']); ok('a normal battle knows no parts', new World(map('arno'), { mode: 'Conquest', map: 'arno', difficulty: 'Normal', supply: 'Standard', seed: 7 } as any).craft('beetle', 'dragon', 'plates') !== '')
+  S.teams[0].res = { food: 0, wood: 0, stone: 0, iron: 0, gold: 0 }; ok('it costs goods', W.craft('beetle', 'dragon', 'plates') === 'Not enough resources' && J.parts.length === 11); for (const r in S.teams[0].res) S.teams[0].res[r] = 5000
+  ok('it is ordered at the hall and uses the parts up', W.craft('beetle', 'dragon', 'plates') === '' && J.parts.length === 8 && !J.parts.includes('beetle')); ok('only one at a time', W.craft('runner', 'bow', 'sails') !== ''); W.cancel(tc.id, 0); ok('taking the order back returns the parts', J.parts.length === 11 && S.teams[0].res.iron === 5000)
+  W.craft('beetle', 'dragon', 'plates'); for (let i = 0; i < 4; i++) W.addBuilding('house', tc.x + 30, tc.y + 20 + i * 12, 0, 0, 1); run(W, 90, () => W.machine()); const m = W.machine(); ok('it rolls out', !!m && J.built === 1, m?.t)
+  const back: any = new World(map('arno'), S.setup, JSON.parse(JSON.stringify(W.save()))); ok('a save keeps it', !!back.machine?.() && back.s.trek.parts.length === 8)
+  { const k = W.king(0); m.x = k.x + 6; m.y = k.y; J.roads = [newRoad(2, J.past, () => .4), newRoad(2, J.past, () => .7)]; const n: any = depart(W, 0); ok('machine and parts travel to the next land', n?.carry.people.some((q: any) => q.t === m.t) && n.carry.trek.parts.length === 8 && n.carry.trek.built === 1) }
+})
+part(() => { // what the parts do
+  const fight = (key: string, foes: string[], secs = 40) => { const W: any = make(), k = W.king(0); W.s.wave.next = 9999; const [x, y] = [k.x + 10, k.y + 45], m = W.addUnit(key, 0, x, y); foes.forEach((t, i) => { const e = W.addUnit(t, 1, x + (i % 4) * 1.5, y + 16 + (i >> 2) * 1.6); e.o = { k: 'attack', id: m.id } }); run(W, secs, () => m.hp <= 0 || !W.s.units.some((u: any) => u.team === 1)); return { hp: Math.max(0, m.hp / m.max), left: W.s.units.filter((u: any) => u.team === 1).length } }
+  const eight = Array(8).fill('swordsman'), all = ['cannon', 'pipes', 'bow', 'dragon'].map(g => fight(`own:fortress.${g}.plates`, eight)); ok('every weapon hurts eight swordsmen', all.every(q => q.left < 8), all.map(q => `${q.left} left, ${(q.hp * 100).toFixed(0)}%`).join(' | '))
+  { const shot = (t: string) => { const W: any = make(), k = W.king(0), m = W.addUnit(t, 0, k.x + 8, k.y), a = W.addUnit('archer', 1, k.x + 20, k.y), was = m.hp; W.hurt(m, 60, a.id, 'shot', 1); return was - m.hp }, a = shot('own:beetle.pipes.drum'), b = shot('own:runner.pipes.drum'); ok('the round shell turns arrows away', a < b * .6, `${a.toFixed(0)} and ${b.toFixed(0)}`) }
+  ok('sails are faster, plates stronger', UNITS['own:runner.pipes.sails'].speed > UNITS['own:runner.pipes.drum'].speed * 1.4 && UNITS['own:runner.pipes.plates'].hp > UNITS['own:runner.pipes.drum'].hp * 1.3)
+  { const W: any = make(), k = W.king(0), m = W.addUnit('own:runner.pipes.drum', 0, k.x + 8, k.y), u = W.addUnit('swordsman', 0, k.x + 10, k.y), far = W.addUnit('swordsman', 0, k.x + 45, k.y); W.s.wave.next = 9999; u.hp = far.hp = 20; run(W, 10); ok('the drum heals only those near it', u.hp > 30 && far.hp <= 20 && !!m, `${u.hp} and ${far.hp}`) }
+  { const hit = (t: string) => { const W: any = make(), k = W.king(0); W.s.wave.next = 9999; W.addUnit(t, 0, k.x + 8, k.y); const a = W.addUnit('swordsman', 0, k.x + 10, k.y), e = W.addUnit('heavy', 1, k.x + 60, k.y), was = e.hp; run(W, 1.1); W.hurt(e, 30, a.id, 'blade', 0); return was - e.hp }; const a = hit('own:runner.pipes.horn'), b = hit('own:runner.pipes.drum'); ok('soldiers near the horn hit a fifth harder', Math.abs(a / b - 1.2) < .01, `${a} and ${b}`) }
+  ok('six combinations have a secret name', Object.keys(SECRET).length === 6 && Object.keys(SECRET).every(k => UNITS['own:' + k]?.name === SECRET[k]))
+})
 void UNITS; if (bad) console.log(`${bad} FAILED`); process.exit(bad ? 1 : 0)

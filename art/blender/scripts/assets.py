@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.dont_write_b
 import kit
 kit.FACTION = os.environ.get('FACTION', 'azure')
 from kit import *
-import buildings, terrain, units, machines, roster, stages, refs_forest, refs_landmarks, refs_sky, zahran, loot, ox
+import buildings, terrain, units, machines, roster, stages, refs_forest, refs_landmarks, refs_sky, zahran, loot, ox, own
 STAGED = [n for n, r in REG.items() if r['cat'] in ('buildings', 'defenses')]
 WALLS = ['palisade_wall', 'palisade_gate', 'stone_wall', 'reinforced_wall', 'stone_gate', 'stone_wall_tower', 'stone_bridge', 'timber_bridge']
 RUINS = ['fortress', 'watchtower', 'outpost', 'gold_mine', 'quarry', 'house_stone', 'stone_wall', 'stone_gate', 'stone_bridge', 'supply_cart', 'battering_ram', 'cannon', 'catapult', 'siege_tower', 'tent']

@@ -101,3 +101,7 @@ These files are from the earlier concept. Use for testing only. Replace them as 
 - `game/public/frames/oak.webp`, `parchment.webp`: board and parchment behind the menu pages. Original, drawn by `art/ui/wood.mjs`.
 - `game/public/art/way_conquest.webp`, `way_hunt`, `way_survival`, `way_siege`, `way_friend`: the pictures on the Way to play cards. Original, made from our own art by `art/ui/ways.mjs`.
 - `game/public/frames/paper.png` is no longer used by the game (parchment.webp took its place). Kept as an original.
+
+## Parts of the own machine, December 26, 2026
+- `game/public/art/own.json`, `own0.webp` to `own2.webp`: 3 bodies, 4 weapons and 4 extras, each drawn alone in five directions and stacked by the game. Original models in `art/blender/scripts/own.py`, drawn by `RAW=<folder> sprites.py -- own`, packed by `pack.py -- own`. Fetched only when somebody has a machine.
+- `game/public/art/own/*.webp`: small pictures for the workshop window, made by `art/ui/own.mjs`.

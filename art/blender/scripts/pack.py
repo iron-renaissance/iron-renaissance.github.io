@@ -124,7 +124,7 @@ if __name__ == '__main__':
     if more: sys.exit()
     import fcntl; gate = open(os.path.join(RAW, 'packing' + ''.join(q.replace(':', '_') for q in sys.argv[-1:] if '--' in sys.argv and len(sys.argv) - sys.argv.index('--') == 2) + '.lock'), 'w'); fcntl.flock(gate, fcntl.LOCK_EX)  # one packer at a time: they share a work folder
     arg = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-    GROUPS = ('ui', 'town', 'azure', 'crimson', 'land', 'works', 'broken', 'people', 'forts', 'zahran', 'ox'); pick = [q for q in arg if q in GROUPS]; go = lambda g: not pick or g in pick  # name groups to pack only those
+    GROUPS = ('ui', 'town', 'azure', 'crimson', 'land', 'works', 'broken', 'people', 'forts', 'zahran', 'ox', 'own'); pick = [q for q in arg if q in GROUPS]; go = lambda g: not pick or g in pick  # name groups to pack only those
     if pick or 'maps' not in arg and 'soil' not in arg and not any(q.startswith('map:') for q in arg):
         if go('ui') and stale('ui', ['pt_*', 'i_res', 'b_*', 's_*']):  # portraits and icons first: small and quick to see
             ui = [(n, shrink(a, 128), 0, 0) for n, a, _, _ in sheets('pt_azure') + sheets('pt_crimson')] + [(n, shrink(a, 72), 0, 0) for n, a, _, _ in sheets('i_res')]
@@ -136,7 +136,7 @@ if __name__ == '__main__':
             if not stale(g, pats): print('SAME', g); continue
             it = [q for p in pats for q in sheets(p, p in ('b_*', 't_*'))]
             if it: pack(it, g, S, (lambda n: '.crimson' in n) if g == 'town' else lambda n: 0)
-        for g, pat in (('forts', 'q_*'), ('zahran', 'z_*')):  # sets only some battles need
+        for g, pat in (('forts', 'q_*'), ('zahran', 'z_*'), ('own', 'n_*')):  # sets only some battles need
             if g in pick: it = sheets(pat, True); it and pack(it, g)
         if 'ox' in pick:  # story mission 8; standing still is the first step of rolling, so it needs no picture of its own
             it = sheets('o_*'); pack(it, 'ox'); f = os.path.join(OUT, 'ox.json'); d = json.load(open(f)); d['frames'].update({k.replace('.walk0.', '.idle0.'): q for k, q in d['frames'].items() if '.walk0.' in k}); json.dump(d, open(f, 'w'), separators=(',', ':'))

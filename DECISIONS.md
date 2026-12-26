@@ -194,3 +194,8 @@ Owner's wish: not one big page. Five sections, one at a time: Way to play, Map, 
 - Owner: many bosses without drawing endless ones. A boss is a leader, an army and one of ten tricks; from land 4 two come together, from land 8 three.
 - Owner: the tutorial is played, not read. It goes level by level, circles or underlines the thing to use, and every step, list and part can be skipped. "How this works" has the details.
 - Owner: "too close to the hall" and buildings that block mines must not get in the way. A building now slides up to 16 m to the nearest free place, and ground over deposits is kept for mines.
+
+## Your own machine, December 26, 2026
+- Owner: building your own machine is a rare reward, only in Survival.
+- Chosen by Claude, open to change: every beaten boss leaves one part, of the kind you have fewest of, so three bosses always make one machine. Parts are used up. One machine at a time, built at the hall for 300 wood, 250 iron and 200 gold. It travels with the King.
+- Measured by script: most machines beat 20 mixed soldiers and lose to 40. The dragon was made weaker after it beat 40 almost unhurt; with its best parts it still beats 40.

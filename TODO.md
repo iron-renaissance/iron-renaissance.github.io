@@ -30,13 +30,13 @@ Signs: `[x]` done and checked, `[~]` started, `[ ]` not started.
 - [x] Playable tutorial: seven parts, circles and underlines, a hand that shows the move, every step and part can be skipped. `tutorial.spec.ts`, December 26
 - [x] Buildings slide to the nearest free place; ground for mines and a bigger hall stays free. Rule checks "never blocks a mine", December 26
 - [x] New look inside the menu pages: oak, parchment, painted cards, December 26
-- [ ] Phase 4. Your own machine (B3): a rare reward from boss parts, only in Survival, not a switch
+- [x] Phase 4. Your own machine (B3): every boss in Survival leaves a part; 3 bodies, 4 weapons and 4 extras make 48 machines, six with a secret name. Rule checks "boss parts" and "what the parts do", browser test `machine.spec.ts`, seen in the game from all sides, December 26
 - [ ] Phase 5. Spies (C3), daily challenge (D6), medals (D7)
 
 ## B. New rules (each one a switch, off by default)
 - [~] B1. Kingdom powers: switch and six powers work. Battles with sides swapped (`tests/sim/powers.ts`) set each power to 3.4% to 5.4% more soldiers in the field. Left: faster building and training (Solmere, Norhald) cannot be measured there and are a guess
 - [x] B2. Mill power (switch): seen in the game, 7 rule checks
-- [ ] B3. Crafting: build your own machine from a body, a weapon and an extra
+- [x] B3. Crafting: build your own machine from a body, a weapon and an extra. Became phase 4: only in Survival, not a switch
 - [x] B4. Clues (switch): Kings leave footprints for 2.5 minutes, seen in the game, 4 rule checks
 - [x] B5. Brave King (switch): banner seen in the game, 5 rule checks
 - [~] B6. Weather and night (switch): rain, fog and night, the same for both sides, with a sign that counts down. 9 rule checks. All three looked at in the game on December 25, browser test written. Left: sound of rain

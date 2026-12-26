@@ -164,3 +164,8 @@ $BL -b --factory-startup -P pack.py           # Writes game/public/art
 - Known: a last archer or two can shoot at a house for a few minutes while villagers mend it, so a wave can drag on if nobody fights them.
 - Commands (in `game/`): `node tests/sim/rules.ts 0` to `7`, `node tests/sim/story.ts`, `node tests/sim/duel.ts 4 arno plain`, `npx playwright test --project=laptop` and `--project=desktop`.
 - Not checked: difficulty with a real player, speed on a school Chromebook.
+
+### December 26, 2026, later: online version and phase 4
+- Endless Survival, bosses, the tutorial and the new menu pages are online. All 65 browser tests passed at both sizes; three of them only on a second run, because the disk was full and the computer overloaded.
+- Phase 4 built: `craft.ts` (parts, 48 machines), the workshop window, stacked pictures.
+- Drawing tip: keep Blender sheets small (`maxw=1300`). Large ones are written to the disk in tiles, and a full disk stops them.
