@@ -199,3 +199,10 @@ Owner's wish: not one big page. Five sections, one at a time: Way to play, Map, 
 - Owner: building your own machine is a rare reward, only in Survival.
 - Chosen by Claude, open to change: every beaten boss leaves one part, of the kind you have fewest of, so three bosses always make one machine. Parts are used up. One machine at a time, built at the hall for 300 wood, 250 iron and 200 gold. It travels with the King.
 - Measured by script: most machines beat 20 mixed soldiers and lose to 40. The dragon was made weaker after it beat 40 almost unhurt; with its best parts it still beats 40.
+
+## Spies, daily challenge and medals, December 26, 2026
+Owner's idea for spies: he looks like the enemy's own people for a time, with a timer above his head, and shows his owner the enemy's part of the map if nobody notices him. Chosen by Claude, open to change:
+- Spies are an extra rule, off at first. Trained at the Forester Camp from level 2, 60 food and 90 gold. Disguise 60 seconds, rest 30. Ten seconds within 18 m of the enemy hall show that whole town for 60 seconds.
+- Scouts, foresters, assassins, generals, kings, towers, tree houses and observatories see through him close by. A wound gives him away. The computer sends spies from Normal up.
+- Daily challenge: one battle a day made from the date alone, so it is the same for everybody without a server. 150 to 300 XP, once a day. No winner's list, because nothing is sent anywhere.
+- Medals: twenty, kept in the browser like the records. Battles with admin help, the tutorial and battles with a friend earn none.

@@ -27,7 +27,7 @@ export class Sidebar {
   info(act: string): SideBtn | undefined {
     const [k, t] = act.split(':'), W = this.h.world, tier = W.s.teams[0].tier
     if (k === 'site' && BUILDS[t]) {
-      const b = BUILDS[t], men = (b.trains ?? []).map(q => `<span class="${UNITS[q].tier > tier ? 'far' : ''}">${icon(roleOf(q)[0])}${UNITS[q].name}${UNITS[q].tier > tier ? ` <i>Lv ${UNITS[q].tier}</i>` : ''}</span>`).join(''), arts = (b.research ?? []).map(q => `<span>${icon(q)}${TECHS[q].name}</span>`).join('')
+      const b = BUILDS[t], men = (b.trains ?? []).filter(q => this.h.world.knows(q)).map(q => `<span class="${UNITS[q].tier > tier ? 'far' : ''}">${icon(roleOf(q)[0])}${UNITS[q].name}${UNITS[q].tier > tier ? ` <i>Lv ${UNITS[q].tier}</i>` : ''}</span>`).join(''), arts = (b.research ?? []).map(q => `<span>${icon(q)}${TECHS[q].name}</span>`).join('')
       return { act, label: b.name, cost: b.cost, time: b.time, desc: b.desc, no: W.locked(t, 0) || this.lack(b.cost), lock: b.tier > tier ? b.tier : 0, role: ROLE[t], stat: this.bstat(b), gives: (men ? `<h4>Unlocks these people and machines</h4><div>${men}</div>` : '') + (arts ? `<h4>Unlocks these upgrades</h4><div>${arts}</div>` : '') }
     }
     if (k === 'muster' && UNITS[t]) {
@@ -44,7 +44,7 @@ export class Sidebar {
       if (!this.shut) {
         const img = (k: string) => 'b.' + (k === 'house' ? tier >= 3 ? 'house3' : 'house1' : k)
         this.body.innerHTML = this.tab === 'build' ? CATS.map(([c, n]) => `<h3>${n}</h3><div class="grid">${plans.filter(k => BUILDS[k].cat === c).sort((a, b) => BUILDS[a].tier - BUILDS[b].tier).map(k => this.card('site:' + k, img(k), ROLE[k][0], BUILDS[k].name, BUILDS[k].tier > tier ? `${icon('lock')}Level ${BUILDS[k].tier}` : '')).join('')}</div>`).join('')
-          : makers.map(m => { const l = BUILDS[m].trains!.filter(t => kind(t) === this.tab && (m !== 'tc' || t === 'villager')).sort((a, b) => UNITS[a].tier - UNITS[b].tier); if (!l.length) return ''; const up = live.includes(m); return `<h3 class="${up ? 'up' : ''}">${icon(up ? 'check' : 'lock')}${nameOf(m)}${up ? '' : BUILDS[m].tier > tier ? `<em>Level ${BUILDS[m].tier}</em>` : `<button data-a="site:${m}">Build it</button>`}</h3><div class="grid">${l.map(t => this.card('muster:' + t, `p.${t}.azure`, roleOf(t)[0], UNITS[t].name, UNITS[t].tier > tier ? `${icon('lock')}Level ${UNITS[t].tier}` : up ? '' : `${icon('lock')}`)).join('')}</div>` }).join('')
+          : makers.map(m => { const l = BUILDS[m].trains!.filter(t => this.h.world.knows(t) && kind(t) === this.tab && (m !== 'tc' || t === 'villager')).sort((a, b) => UNITS[a].tier - UNITS[b].tier); if (!l.length) return ''; const up = live.includes(m); return `<h3 class="${up ? 'up' : ''}">${icon(up ? 'check' : 'lock')}${nameOf(m)}${up ? '' : BUILDS[m].tier > tier ? `<em>Level ${BUILDS[m].tier}</em>` : `<button data-a="site:${m}">Build it</button>`}</h3><div class="grid">${l.map(t => this.card('muster:' + t, `p.${t}.azure`, roleOf(t)[0], UNITS[t].name, UNITS[t].tier > tier ? `${icon('lock')}Level ${UNITS[t].tier}` : up ? '' : `${icon('lock')}`)).join('')}</div>` }).join('')
         this.el.append(this.body); this.body.scrollTop = this.top ? 0 : y; this.top = false
       }
     }

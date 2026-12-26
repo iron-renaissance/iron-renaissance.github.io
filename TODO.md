@@ -31,7 +31,7 @@ Signs: `[x]` done and checked, `[~]` started, `[ ]` not started.
 - [x] Buildings slide to the nearest free place; ground for mines and a bigger hall stays free. Rule checks "never blocks a mine", December 26
 - [x] New look inside the menu pages: oak, parchment, painted cards, December 26
 - [x] Phase 4. Your own machine (B3): every boss in Survival leaves a part; 3 bodies, 4 weapons and 4 extras make 48 machines, six with a secret name. Rule checks "boss parts" and "what the parts do", browser test `machine.spec.ts`, seen in the game from all sides, December 26
-- [ ] Phase 5. Spies (C3), daily challenge (D6), medals (D7)
+- [~] Phase 5. Spies (C3), daily challenge (D6), medals (D7): built, rule checks and own browser test pass, seen in the game, December 26. Left: the full browser run at both sizes
 
 ## B. New rules (each one a switch, off by default)
 - [~] B1. Kingdom powers: switch and six powers work. Battles with sides swapped (`tests/sim/powers.ts`) set each power to 3.4% to 5.4% more soldiers in the field. Left: faster building and training (Solmere, Norhald) cannot be measured there and are a guess
@@ -47,7 +47,7 @@ Signs: `[x]` done and checked, `[~]` started, `[ ]` not started.
 ## C. New people and kingdoms
 - [~] C1. Zahran first, then show the owner. Done and seen in the game: own small house, large house, all five town halls and their half-built stages. Left: icons in the side panel, camel rider, curved-sword guard, caravan court
 - [ ] C2. **Later, a big job of its own (owner, December 25).** Then Solmere, Astravale, Norhald, Jinhai, Valmora. Same strength, proven by simulated battles
-- [ ] C3. Spies with a timer above the head
+- [x] C3. Spies with a timer above the head: an extra rule
 - [x] C4. Decoy King: bought at the town hall from level 2, one at a time; looks like the King to the enemy. Seen in the game, 5 rule checks
 - [ ] C5. Rivals who build ships and walls
 - [ ] C6. Three or four kingdoms in one battle
@@ -59,8 +59,8 @@ Signs: `[x]` done and checked, `[~]` started, `[ ]` not started.
 - [x] D3. Castle Siege: walled castle, attack or defend, 20 minutes. Seen in the game, 6 rule checks on 7 maps, 4 complete test sieges: careful play wins on Normal, careless play loses, Hard is hard
 - [~] D4. **Taken out of the menu by the owner on December 25, mission 1 too.** All files stay; `/?story` opens it. Before that: only mission 1. Story Mode, missions 1 and 2 first (story/README.md). Mission 1 is online since December 25: story map, start and swimming seen on the live page; not yet played by hand from start to end. All pictures for missions 1 to 8 are in `art/incoming/story/`. Mission 2 is half built and untested on the local branch `help-mission2`
 - [ ] D5. Story missions 3 to 8 and the Iron Ox (set aside, later)
-- [ ] D6. Daily challenge
-- [ ] D7. Medals
+- [x] D6. Daily challenge
+- [x] D7. Medals: twenty, on the Profile page
 - [~] D8. Playing with a friend, from anywhere (owner's wish, December 25). Done: relay server online, line with a fallback to plain web requests, shared battle clock, Friend page with a room code, second player's own view, guide lesson, tests with two browsers. The server's address is iron-renaissance-relay.iron-renaissance.workers.dev. Left: one battle between two real computers
 - [x] D9. Peace during the preparation time: nobody can attack or go near the other town (owner's wish, December 25)
 - [x] D10. New Game in five sections (owner's wish, December 25)

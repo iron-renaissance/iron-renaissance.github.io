@@ -169,3 +169,8 @@ $BL -b --factory-startup -P pack.py           # Writes game/public/art
 - Endless Survival, bosses, the tutorial and the new menu pages are online. All 65 browser tests passed at both sizes; three of them only on a second run, because the disk was full and the computer overloaded.
 - Phase 4 built: `craft.ts` (parts, 48 machines), the workshop window, stacked pictures.
 - Drawing tip: keep Blender sheets small (`maxw=1300`). Large ones are written to the disk in tiles, and a full disk stops them.
+
+### December 26, 2026, later still: phase 5
+- Spies (`disguise`, `spies`, `intrigue` in `sim.ts`), daily challenge (`daily.ts`), medals (`medals.ts`), both shown by `menu.ts`.
+- The two-player test now sends a spy from each side: both computers stay the same to the last soldier.
+- Towers and halls choose their targets without `spots()`. Whatever is hidden from soldiers must be hidden from them separately.
