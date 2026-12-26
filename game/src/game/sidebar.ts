@@ -17,6 +17,7 @@ export class Sidebar {
   constructor(private h: Host, private art: { url(k: string): string; img_(k: string, c?: string): string }, private bstat: (b: BuildDef) => string, private ustat: (u: typeof UNITS[string]) => string) {
     this.el.className = 'panel side'; this.el.setAttribute('aria-label', 'Build list'); this.body.className = 'plans'
   }
+  /** The list that is open, or nothing. */ get now() { return this.shut ? '' : this.tab as string }
   open(t: string) { if (t === 'fold') this.shut = !this.shut; else { this.tab = t as Tab; this.shut = false; this.body.scrollTop = 0; this.top = true } this.sig = ''; this.wait = 0; this.frame(0) }
   private own(t: string) { return this.h.world.s.blds.filter(b => !b.team && !b.ruin && b.t === t) }
   private ready(t: string) { return this.own(t).some(b => b.p >= 1) }

@@ -100,7 +100,7 @@ export class Input {
   idle() { const v = this.h.world.s.units.filter(u => !u.team && u.t === 'villager' && !u.o && !u.in); if (!v.length) { this.h.say('No idle villagers'); return } const u = v[this.ic++ % v.length]; this.select([u.id]); this.h.r.look(u.x, u.y) }
   /** What a click would build right now. Lines of wall run from the last end, or from where the drag began. A tower placed after another tower brings its wall along. */
   private plan(m: Build, a: [number, number] | null, b: [number, number]): { list: Piece[]; to?: End; far?: number } {
-    const W = this.h.world, d = BUILDS[m.t], one = (): Piece => { const p = W.place(m.t, b[0], b[1], m.rot, 0); return { t: m.t, x: p.x, y: p.y, rot: p.rot ?? m.rot, ok: p.ok && W.can(0, d.cost), why: p.why || (W.can(0, d.cost) ? '' : 'Not enough resources') } }
+    const W = this.h.world, d = BUILDS[m.t], one = (): Piece => { const p = W.slide(m.t, b[0], b[1], m.rot, 0); return { t: m.t, x: p.x, y: p.y, rot: p.rot ?? m.rot, ok: p.ok && W.can(0, d.cost), why: p.why || (W.can(0, d.cost) ? '' : 'Not enough resources') } }
     if (d.line) { const from = a ? W.anchor(a[0], a[1]) : m.from; if (!from) return { list: [one()] }; const to = W.anchor(b[0], b[1]); return { list: W.span(m.t, from, to.id === from.id && to.id ? { x: b[0], y: b[1] } : to), to } }
     if (HUBS.includes(m.t) && m.from) {
       const near = W.anchor(b[0], b[1], 0, 1.2), kind = W.wallKind(); if (near.id === m.from.id && near.id) return { list: [], to: near }
@@ -125,7 +125,7 @@ export class Input {
     if (h.edge && this.inside && !(this.down?.drag && !r.box && !h.mode) && document.hasFocus()) { const n = over ? 16 : 5; if (this.mx < n) r.cam.x -= sp; if (this.mx > innerWidth - n - 1) r.cam.x += sp; if (this.my < n) r.cam.y -= sp; if (this.my > innerHeight - n - 1) r.cam.y += sp }
     r.hover = over && !this.down?.drag ? r.pick(h.world, this.mx, this.my) : 0; const m = h.mode, t = h.world.uid.get(r.hover) ?? h.world.bid.get(r.hover); if (!(this.down?.drag && !r.box && (this.down.b > 0 || !h.mode))) document.body.dataset.cursor = m ? 'aim' : (t?.team === 1 || (q => q?.k === 'beast' && !q.dead)(h.world.nodeId.get(r.hover))) && this.units().length ? 'attack' : ''
     if (m?.k === 'build') { const b = r.toWorld(this.mx, this.my), a = this.down?.drag ? r.toWorld(this.down.x, this.down.y) : null, key = `${m.t}${m.rot}${Math.round(b[0] * 2)},${Math.round(b[1] * 2)}${a?.join()}${m.from?.x},${m.from?.y},${h.world.s.tick >> 3}`; if (key !== this.ghostKey) {
-      this.ghostKey = key; if (m.from?.id && !h.world.bid.has(m.from.id)) m.from = undefined; const p = over ? this.plan(m, a, b) : { list: [] }, start = a ? h.world.anchor(a[0], a[1]) : m.from; r.showGhost(p.list, start && (BUILDS[m.t].line || HUBS.includes(m.t)) ? { ...start, reach: REACH } : undefined); this.bill(m, p)
+      this.ghostKey = key; if (m.from?.id && !h.world.bid.has(m.from.id)) m.from = undefined; const p = over ? this.plan(m, a, b) : { list: [] }, start = a ? h.world.anchor(a[0], a[1]) : m.from; r.showGhost(p.list, start && (BUILDS[m.t].line || HUBS.includes(m.t)) ? { ...start, reach: REACH } : undefined, over && !isAngled(m.t) && !BUILDS[m.t].needs ? h.world.keeps(b[0], b[1], 0) : []); this.bill(m, p)
     } } else this.tag.hidden = true
     void UNITS
   }

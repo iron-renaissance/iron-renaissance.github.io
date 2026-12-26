@@ -96,3 +96,8 @@ These files are from the earlier concept. Use for testing only. Replace them as 
 
 ## Tab icon, December 25, 2026
 - `game/public/icon.svg`, `icon-32.png`, `icon-180.png`: a gold crown on a red shield. Original, drawn by hand as SVG; the PNG files are pictures of it.
+
+## Menu pages, December 26, 2026
+- `game/public/frames/oak.webp`, `parchment.webp`: board and parchment behind the menu pages. Original, drawn by `art/ui/wood.mjs`.
+- `game/public/art/way_conquest.webp`, `way_hunt`, `way_survival`, `way_siege`, `way_friend`: the pictures on the Way to play cards. Original, made from our own art by `art/ui/ways.mjs`.
+- `game/public/frames/paper.png` is no longer used by the game (parchment.webp took its place). Kept as an original.

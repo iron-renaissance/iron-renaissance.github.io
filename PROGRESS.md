@@ -157,3 +157,10 @@ $BL -b --factory-startup -P pack.py           # Writes game/public/art
 - Measured: on Arno Valley every level beat the one below it from both sides of the map after 18 minutes; with equal goods the cleverest beat the simplest on Twin Lakes, both sides. One battle seed each, so this shows the order and not exact odds.
 - Fixed on the way: the horn (retreat) sent the second player's soldiers to the first player's hospital.
 - Checks: `node tests/sim/rules.ts` (8 groups), `node tests/sim/story.ts`, `node tests/sim/duel.ts 4 arno plain`.
+
+### December 26, 2026: endless Survival, bosses, playable tutorial, new menu pages
+- Built: the journey (`trek.ts`), bosses (`lords.ts`), the tutorial (`tutorial.ts`), sliding buildings, new insides of the menu pages.
+- Found and fixed by letting a script player travel for an hour: a cannon or catapult could never hurt a farm, because shots landed on the open field in its middle. Such a wave could go on for ever. New rule check "a cannon breaks a farm".
+- Known: a last archer or two can shoot at a house for a few minutes while villagers mend it, so a wave can drag on if nobody fights them.
+- Commands (in `game/`): `node tests/sim/rules.ts 0` to `7`, `node tests/sim/story.ts`, `node tests/sim/duel.ts 4 arno plain`, `npx playwright test --project=laptop` and `--project=desktop`.
+- Not checked: difficulty with a real player, speed on a school Chromebook.

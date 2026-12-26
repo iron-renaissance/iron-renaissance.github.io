@@ -24,8 +24,12 @@ Signs: `[x]` done and checked, `[~]` started, `[ ]` not started.
 ## Phases (owner's plan, December 25)
 - [x] Phase 1. The computer uses nearly the whole game (walls, harbours, warships, landings, trade, every upgrade building) and plays smart; five real levels and a sixth, "Fits you" (C5). Homes send out people by themselves
 - [ ] Left from phase 1: the computer does not send out spy gliders, wagons or submarines yet; hear from the owner whether the new Normal is fair
-- [ ] Phase 2. Survival as an endless journey: a chain of lands, 2 to 6 waves in each, then everybody must pack up and move on (takes E4 with it)
-- [ ] Phase 3. Bosses from three parts (leader, army, trick), later as allies
+- [x] Phase 2. Survival as an endless journey: a chain of lands, 2 to 6 waves in each, then 3 minutes to pack up and a choice of two roads. Score is lands reached. Rule checks "endless Survival" and "packing up", browser test `journey.spec.ts`, December 26
+- [ ] Left from phase 2: played only by script so far (land 2 to 4 in an hour); hear from the owner whether it gets hard at the right speed
+- [x] Phase 3. Bosses from three parts (leader, army, one of ten tricks); two together from land 4, three from land 8. Rule checks "bosses and their tricks", December 26
+- [x] Playable tutorial: seven parts, circles and underlines, a hand that shows the move, every step and part can be skipped. `tutorial.spec.ts`, December 26
+- [x] Buildings slide to the nearest free place; ground for mines and a bigger hall stays free. Rule checks "never blocks a mine", December 26
+- [x] New look inside the menu pages: oak, parchment, painted cards, December 26
 - [ ] Phase 4. Your own machine (B3): a rare reward from boss parts, only in Survival, not a switch
 - [ ] Phase 5. Spies (C3), daily challenge (D6), medals (D7)
 

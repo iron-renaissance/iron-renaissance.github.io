@@ -187,3 +187,10 @@ Owner's wish: not one big page. Five sections, one at a time: Way to play, Map, 
 - Owner: the computer must be able to do everything in the game and be smart; five levels plus one that keeps adjusting to the player. Levels now differ in `mind` (0 to 4) as well as goods. Hard and Expert get fewer free goods than before (work 1.25 and 1.5, before 1.4 and 1.8), because they play better.
 - "Fits you": a hidden number from 0 to 4 in the player's settings. It changes after each battle, and by at most 0.6 during one. Battles against a friend, the tutorial and battles with admin help do not count.
 - Owner: few buildings that send out people, instead of many houses. House 20 places (was 8), 100 wood (was 50), a free villager every 45 s; Town Houses 60 places, every 20 s; Military Quarters 30 places, a free soldier every 40 s. Free villagers stop at 14 + 6 per kingdom level, so the army keeps its room (my choice, not yet confirmed). Not in Story Mode.
+
+## Endless Survival, bosses, tutorial and building places, December 26, 2026
+- Owner: Survival is an endless chain of lands with 2 to 6 waves each, not always the same number. Then an army too big to beat comes, and there are 3 minutes to pack up and choose one of two roads. King, soldiers, villagers, upgrades and some goods come along; buildings stay behind. The score is the number of lands reached.
+- Every land adds a clear step in strength (2.5 waves' worth) because everybody you saved is still with you. Measured with a simple script player only; a first guess for real players.
+- Owner: many bosses without drawing endless ones. A boss is a leader, an army and one of ten tricks; from land 4 two come together, from land 8 three.
+- Owner: the tutorial is played, not read. It goes level by level, circles or underlines the thing to use, and every step, list and part can be skipped. "How this works" has the details.
+- Owner: "too close to the hall" and buildings that block mines must not get in the way. A building now slides up to 16 m to the nearest free place, and ground over deposits is kept for mines.
