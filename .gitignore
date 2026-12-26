@@ -11,3 +11,4 @@ test-results/
 art/blender/sprites_raw/
 art/blender/library/
 game/dist-web/
+game/server/.wrangler/

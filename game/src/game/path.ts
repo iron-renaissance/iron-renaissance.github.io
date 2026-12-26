@@ -25,7 +25,9 @@ export class Grid {
   work = 0; private mark = new Uint32Array(N * N); private marks = 0
   private stamp = 0; private heap = new Int32Array(N * N * 4); private key = new Float32Array(N * N * 4); private hn = 0
 
-  open(c: number, team: number) { return c >= 0 && this.base[c] === 1 && (this.occ[c] === 0 || this.gate[c] === team + 1) }
+  /** 1 while the battle is turned round for the second player. */
+  turned = 0
+  open(c: number, team: number) { return c >= 0 && this.base[c] === 1 && (this.occ[c] === 0 || this.gate[c] === (team ^ this.turned) + 1) }
   openAt(x: number, y: number, team: number) { return this.open(cell(x, y), team) }
 
   private push(c: number, k: number) {

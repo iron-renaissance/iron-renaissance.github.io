@@ -19,7 +19,7 @@ export class Sound {
   private now = 'off' as 'calm' | 'war' | 'off'
   get mood() { return this.now }
   /** Leaving a battle turns the mood off, and nobody calls tick() in the menus, so the music and water stop right here. */
-  set mood(m: 'calm' | 'war' | 'off') { const was = this.now; this.now = m; if ((was === 'off') !== (m === 'off') && this.ctx) { const d = this.duck.gain, n = this.ctx.currentTime; d.cancelScheduledValues(n); d.setTargetAtTime(m === 'off' ? 0 : 1, n, m === 'off' ? .15 : .05) } if (m === 'off') { this.score?.hush(); this.dry(); this.still() } }
+  set mood(m: 'calm' | 'war' | 'off') { const was = this.now; this.now = m; if ((was === 'off') !== (m === 'off') && this.ctx) { const d = this.duck.gain, n = this.ctx.currentTime; d.cancelScheduledValues(n); d.setTargetAtTime(m === 'off' ? 0 : 1, n, m === 'off' ? .15 : .05) } if (m === 'off') { this.score?.hush(); this.dry(); this.pour(0); this.still() } }
 
   /** Everything still ringing from the battle fades in a moment. The click on the button stays. `only` fades one kind of sound. */
   private still(only = '') { const c = this.ctx; if (!c) return; for (const q of this.voices) if (only ? q.k === only : q.k !== 'click') (q.nodes[0] as GainNode).gain.setTargetAtTime(0, c.currentTime, .06) }
@@ -123,6 +123,19 @@ export class Sound {
     }
   }
 
+  // ------------------------------------------------------------ rain
+  private drops?: { g: GainNode; src: AudioBufferSourceNode[]; all: AudioNode[] }; private poured = 0
+  /** How hard it rains, 0 to 1. Call a few times a second. At 0 the rain fades out and everything it used is let go. */
+  pour(v: number) {
+    const c = this.ctx; if (!c || v === this.poured || v > 0 && c.state !== 'running') return; const n = c.currentTime
+    if (!v) { const q = this.drops; this.drops = undefined; this.poured = 0; if (!q) return; q.g.gain.cancelScheduledValues(n); q.g.gain.setTargetAtTime(0, n, .3); for (const s of q.src) s.stop(n + 2); q.src[0].onended = () => { for (const x of q.all) x.disconnect() }; return }
+    if (!this.drops) { // a low, even rush, and a thin patter above it
+      const g = c.createGain(); g.gain.value = 0; g.connect(this.master); const src: AudioBufferSourceNode[] = [], all: AudioNode[] = [g]
+      for (const [type, f, vol, rate] of [['lowpass', 900, .05, .8], ['bandpass', 3800, .022, 1]] as const) { const s = c.createBufferSource(), b = c.createBiquadFilter(), a = c.createGain(); s.buffer = this.noise; s.loop = true; s.playbackRate.value = rate; b.type = type; b.frequency.value = f; b.Q.value = .6; a.gain.value = vol; s.connect(b).connect(a).connect(g); s.start(); src.push(s); all.push(s, b, a) }
+      this.drops = { g, src, all }
+    }
+    this.poured = v; this.drops.g.gain.cancelScheduledValues(n); this.drops.g.gain.setTargetAtTime(v, n, .6)
+  }
   // ------------------------------------------------------------ water
   private water?: { g: GainNode; src: AudioScheduledSourceNode[]; all: AudioNode[]; low: number }; private wet = 0; private wetAt = -9
   /** How much of the picture is water, 0 to 1. Call a few times a second; it fades by itself when the calls stop. */

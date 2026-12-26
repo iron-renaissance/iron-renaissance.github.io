@@ -183,3 +183,66 @@ body[data-cursor="pull"] #stage canvas{cursor:grabbing}
 #menu .guide .page p b{color:#6e1a0c;font-weight:400}
 #menu .guide .page p b::after{content:':'}
 #menu .guide .page .thing{border-top:1px solid #8a5a2a66;padding-top:7px;clear:none}
+/* Playing with a friend */
+#menu .friend{width:940px;margin:0 auto;text-align:center;font-size:25px}
+#menu .friend .two{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin:18px 0}
+#menu .friend .slip{background:url(/frames/paper.png) 0 0/300px;color:#33200f;padding:14px 22px 20px;box-shadow:0 0 0 1px #2a1709,0 0 0 4px #b0843f}
+#menu .friend .slip h3{color:#6e1a0c;font-size:32px;margin:0}
+#menu .friend .slip p{height:58px;margin:8px 0;color:#33200f}
+#menu .friend input{width:230px;font:inherit;font-size:36px;letter-spacing:.14em;text-align:center;text-transform:uppercase;color:#33200f;background:#fff6dc;border:2px solid #8a5a2a}
+#menu .friend input.bad{border-color:#b3261e}
+#menu .friend .code{font-size:74px;letter-spacing:.18em;color:#ffd257;margin:0;user-select:all}
+#menu .friend .bad{color:#ffb09c}
+#menu .friend figure{margin:0;height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#menu .friend figure img{height:225px;border:2px solid #b0843f}
+#menu .friend figure small{display:block;color:#e2b258;font-size:21px}
+#hud .wait{position:absolute;left:50%;top:calc(84 * var(--u,1px));transform:translateX(-50%);padding:10px 22px;font-size:20px;z-index:5}
+/* New Game in sections */
+#menu dialogue:has(.setup .tabs){width:1330px}
+#menu .setup:has(.tabs){display:block}
+#menu .setup .tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:0 0 10px}
+#menu .setup .tabs .key{margin:0;height:56px;font-size:23px;width:auto}
+#menu .setup .tabs~.mid{height:560px;box-sizing:border-box;padding:22px 26px;overflow:auto}
+#menu .part[hidden],#menu .row[hidden]{display:none!important}
+#menu .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+#menu .cards button{min-height:118px;padding:12px 16px;text-align:left;border:2px solid #8a5a2a;background:#fbefcf;color:#33200f;font:400 21px/1.25 var(--forge);cursor:pointer}
+#menu .cards button:hover{background:#fff8e2}
+#menu .cards b{display:block;font-weight:400;font-size:28px;color:#6e1a0c;margin-bottom:4px}
+#menu .cards small{font-size:21px;color:inherit}
+#menu .cards button[aria-pressed=true]{background:linear-gradient(#a32a18,#7a1a10);color:#fff0cc;box-shadow:inset 0 0 0 2px #e2b258}
+#menu .cards button[aria-pressed=true] b{color:#ffd98a}
+#menu .cards.flips button[aria-pressed=true] b::before{content:'✓ '}
+#menu .cards.flips button{min-height:128px}
+#menu .part .note{color:#5a3a1c;font-size:22px;margin:0 0 14px}
+#menu .part .rows{gap:22px 30px}
+#menu .part .cards+.rows{margin-top:26px}
+#menu .setup .part .row{font-size:24px}
+#menu .part .seg{margin-top:6px}
+#menu .part .seg button{height:48px;font-size:22px}
+#menu .part .land{grid-template-columns:560px 1fr;gap:22px}
+#menu .part .maps{grid-template-columns:repeat(3,1fr);grid-auto-rows:104px;height:430px}
+#menu .part .blurb{font-size:25px;margin:16px 2px 0}
+#menu .crowns{display:grid;grid-template-columns:1fr 90px 1fr;align-items:center;height:100%}
+#menu .crowns em{text-align:center;font-style:normal;font-size:24px;color:#6e1a0c}
+#menu .part[data-part=Kingdoms]{height:100%}
+#menu .crowns .side{height:100%;box-sizing:border-box}
+#menu .setup .tabs~.say{margin:12px 4px 0;font-size:22px;line-height:1.3;min-height:2.6em;color:#f3dfb4;text-align:center}
+#menu .setup .say b{font-weight:400;color:#ffd257}
+#menu.tall .setup .tabs{grid-template-columns:1fr 1fr 1fr}
+#menu.tall .setup .tabs~.mid{height:auto}
+#menu.tall .cards,#menu.tall .part .land{grid-template-columns:1fr}
+#menu .cards button,#menu .cards button *{text-shadow:none}
+#menu .part[data-part=Map]{position:relative}
+#menu .part[data-part=Map] .blurb{position:absolute;left:4px;top:292px;width:545px}
+#menu .crowns .side{padding:10px 14px}
+#menu .crowns .side .hall,#menu .crowns .side.rival .hall{height:236px;grid-template-columns:112px 190px;justify-content:center;gap:26px}
+#menu .crowns .side.rival .hall{grid-template-columns:190px 112px}
+#menu .crowns .side .hall .king{height:228px;object-position:top}
+#menu .crowns .side .hall .flag{max-height:228px;object-fit:contain}
+#menu .crowns .side .foes{margin-top:auto}
+#menu .crowns .side .foes{grid-template-columns:repeat(6,1fr);gap:7px}
+#menu .crowns .side .foes button{font-size:16px}
+#menu .crowns .side .foes img{height:88px}
+#menu .maps{position:relative}
+/* The shadow on the window makes Chrome let pictures that are scrolled out of the list still catch clicks. The buttons around it lie above them. */
+#menu .setup .tabs,#menu dialogue:has(.setup)>nav{position:relative;z-index:3}

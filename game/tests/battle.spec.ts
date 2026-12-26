@@ -1,4 +1,5 @@
 import { expect, test as base, type Page } from '@playwright/test'
+import { press } from './press.ts'
 
 /** Real matches in the built game. Any console error or uncaught error fails the test. */
 const test = base.extend({
@@ -36,7 +37,7 @@ test('Survival runs and keeps its pace', async ({ page }, info) => {
 })
 
 for (const map of ['Highcrown Vales', 'Serpent Canyon', 'Storm Coast']) test(`${map}: loads, and both kingdoms can reach each other`, async ({ page }) => {
-  test.setTimeout(60_000); const bad: string[] = []; page.on('pageerror', e => bad.push(e.message)); await page.goto('/'); await page.getByRole('button', { name: 'New Game' }).click(); await page.locator(`.maps [data-v='"${map}"']`).click(); await page.getByRole('button', { name: /Begin Battle/ }).click()
+  test.setTimeout(60_000); const bad: string[] = []; page.on('pageerror', e => bad.push(e.message)); await page.goto('/'); await page.getByRole('button', { name: 'New Game' }).click(); await press(page.locator(`.maps [data-v='"${map}"']`)); await page.getByRole('button', { name: /Begin Battle/ }).click()
   await page.waitForFunction(() => (window as any).ir?.battle?.world?.s.time > .2, null, { timeout: 45_000 })
   const left = await page.evaluate(() => { const W = (window as any).ir.battle.world, a = W.tc(0), b = W.tc(1), u = W.addUnit('scout', 0, a.x + 6, a.y + 6); W.order([u.id], { k: 'move', x: b.x, y: b.y }); let d = 1e9; for (let i = 0; i < 9000 && d > 20 && u.hp > 0; i++) { u.hp = 9999; W.step(); d = Math.min(d, Math.hypot(u.x - b.x, u.y - b.y)) } return d }); expect(left).toBeLessThan(21); expect(bad).toEqual([])
 })

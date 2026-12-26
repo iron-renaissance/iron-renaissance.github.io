@@ -1,6 +1,6 @@
 # Progress and roadmap
 ## Available now
-A playable solo match in `game/`: Conquest against a rival kingdom and Survival against waves, reached through the menu (New Game, mode, Begin Battle). The standalone menu prototype still opens on its own at prototype/Iron-Renaissance.html. There is no multiplayer or online leaderboard.
+A playable solo match in `game/`: Conquest against a rival kingdom and Survival against waves, reached through the menu (New Game, mode, Begin Battle). The standalone menu prototype still opens on its own at prototype/Iron-Renaissance.html. A battle against a friend over the relay is built and tested, but not yet uploaded. There is no online leaderboard.
 
 ## Next milestones
 1. Play several full matches by hand and tune balance. Current costs, health and rival timings are a first pass.
@@ -140,4 +140,12 @@ $BL -b --factory-startup -P pack.py           # Writes game/public/art
 
 #### December 25: playing with a friend, first part (not in the menu yet)
 - `node tests/sim/duel.ts 7 arno cut` plays two players over the relay without a screen. Other ways: `plain`, `web` (live lines blocked), `cheat`, `split`. All pass; up to 9,600 steps compared, same to the last soldier.
-- Relay on this computer: `node server/local.ts 5420`. On the server: `server/worker.ts` with `server/wrangler.toml` (not put online, not tried there yet).
+- Relay on this computer: `node server/local.ts 5420`. On the server: `server/worker.ts` with `server/wrangler.toml` (online since December 25; its address is not in the game yet, see TODO D8).
+
+#### December 25, night: peace first, New Game in sections, Friend page
+- **Peace:** `World.peace`. Check: `ONLY='during the peace' node tests/sim/rules.ts 0`. With a friend: `PREP=2 node tests/sim/duel.ts 7 bay web`.
+- **New Game** has five sections. Tests press settings through `tests/press.ts`.
+- **Bug fixed:** map pictures scrolled out of the list lay unseen over the section buttons and took the clicks (Chrome, because of the shadow on the window). A test now checks that nothing lies over the buttons.
+- **Friend page** and the second player's view are built. `HOME` in `friend.ts` is empty, so the game shows no Friend button. To try it: `node server/local.ts 5420`, then open `/?relay=http://127.0.0.1:5420` in two windows. `tests/friend.spec.ts` does this by itself, also with live lines blocked.
+- **Rain** has a sound. Nobody has listened to it yet.
+- Not done: a battle between two real computers, and playing the peace by hand.

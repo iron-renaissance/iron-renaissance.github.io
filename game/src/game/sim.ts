@@ -39,7 +39,7 @@ export interface State { /** The story mission being played. */ story?: StorySta
   v: 2; setup: Setup; time: number; tick: number; rng: number; nid: number; teams: Team[]; units: Unit[]; blds: Building[]; nodes: Node[]; shots: Shot[]; wave: Wave; council: string[] | null; round: number; powers: PowerSlot[]
   buffs: { iron: number; ambush: number }; px: Record<string, number>; over: null | { win: boolean; why: string; /** How the losing King went: it decides the reward. */ how?: End_ }; /** Fighting strength of both sides, noted every ten seconds. */ log?: [number, number][]; seen: string; seen1?: string; seenBy: Record<string, number>; ai: { t: number; thr: number; last: number; rounds?: number; scout?: number; finder?: number; /** When enemies were last seen at his buildings. */ hit?: number }; tut?: number; glide: { t: number; x: number; y: number; cd: number; team?: number } | null
 }
-export type Ev = { k: string; x?: number; y?: number; t?: string; team?: number; s?: string; n?: number; id?: number }
+export type Ev = { /** Only for the screen of this side. */ to?: number; k: string; x?: number; y?: number; t?: string; team?: number; s?: string; n?: number; id?: number }
 
 export const sizeOf = (t: string, rot = 0, tier = 1): [number, number] => { const [w, d] = t === 'tc' ? TC_SIZE[tier - 1] : [BUILDS[t].w, BUILDS[t].d]; return !isAngled(t) && rot % 2 ? [d, w] : [w, d] }
 /** What lies beside an old fortress. */
@@ -118,7 +118,7 @@ export class World {
     if (setup.forts) this.forts()
     if (setup.finds) this.hide()
     const [hx, hy] = uvToXY(...this.map.bases[0]); for (let y = -34; y <= 34; y += 2) for (let x = -34; x <= 34; x += 2) if (x * x + y * y < 1156) this.seen[this.fc(hx + x, hy + y)] = 1
-    if (setup.open) this.seen.fill(1); if (setup.mode === 'Story') { this.s.story = Stage.fresh(setup.mission ?? 1); if (!this.s.story.town) for (const T of this.s.teams) for (const r of RES) T.res[r] = 0; this.stage = new Stage(this); this.stage.m.begin(this.stage) } this.ev.length = 0
+    if (setup.open) { this.seen.fill(1); if (setup.friend) this.seen1.fill(1) } if (setup.mode === 'Story') { this.s.story = Stage.fresh(setup.mission ?? 1); if (!this.s.story.town) for (const T of this.s.teams) for (const r of RES) T.res[r] = 0; this.stage = new Stage(this); this.stage.m.begin(this.stage) } this.ev.length = 0
     if (setup.mode === 'Survival') { this.planWave(); if (setup.tutorial) this.s.wave.next = 1e12 }
   }
   save(): State { let b = ''; for (const q of this.seen) b += String.fromCharCode(q); this.s.seen = btoa(b); let c = ''; for (const q of this.seen1) c += String.fromCharCode(q); this.s.seen1 = btoa(c); return this.s }
@@ -142,14 +142,23 @@ export class World {
   /** What the sky does to everybody right now. */
   air = SKY.clear
   /** What a delivered load is worth. The computer's share follows its level. */
-  gain(team: number) { return YIELD[team] * (team ? DIFF[this.s.setup.difficulty]?.work ?? 1 : 1) }
+  gain(team: number) { return YIELD[this.human(team) ? 0 : team] * (!this.human(team) ? DIFF[this.s.setup.difficulty]?.work ?? 1 : 1) }
   /** The most people a side may ever have, however many houses it builds. */
-  most(team: number) { if (team && this.s.setup.mode === 'Castle Siege' && this.holder() === 1) return 50 /* a castle under siege cannot feed more */; return team ? Math.min(220, this.s.setup.limit || 999) : this.s.setup.limit || 1e9 }
+  most(team: number) { if (team && this.s.setup.mode === 'Castle Siege' && this.holder() === 1) return 50 /* a castle under siege cannot feed more */; return !this.human(team) ? Math.min(220, this.s.setup.limit || 999) : this.s.setup.limit || 1e9 }
   popCap(team: number) { let n = 0; for (const b of this.s.blds) if (b.team === team && b.p >= 1 && !b.ruin) n += (BUILDS[b.t].pop ?? 0) + (b.t === 'tc' ? (b.tier! - 1) * 6 : 0); const q = Math.round(n * this.mul(team, 'pop')); return !team && this.god(0, 'people') ? 999 : Math.min(this.most(team), q) }
   /** People in training right now: each has a place kept, so two buildings cannot fill the same one. */
   private coming(team: number) { let n = 0; for (const b of this.s.blds) if (b.team === team && b.q.length && b.q[0].k === 'unit' && b.q[0].p > 0) n += UNITS[b.q[0].t].pop; return n }
   pop(team: number) { let n = 0; for (const u of this.s.units) if (u.team === team) n += UNITS[u.t].pop; return n }
   can(team: number, c: Cost) { const r = this.s.teams[team].res; return !!this.god(team, 'money') || RES.every(k => r[k] >= (c[k] ?? 0)) }
+  /** News that reads differently for the side it happened to and for the other. */
+  private news(e: Ev, team: number, own: string, other: string) { this.ev.push({ ...e, to: 0, s: team ? other : own }); if (this.s.setup.friend) this.ev.push({ ...e, to: 1, s: team ? own : other }) }
+  /** Turns the battle round for the second player, who then sees himself as side 0, as every screen expects. The rules only ever run the right way round. */
+  swap() {
+    const S = this.s, T = this as unknown as { mods: Mods[]; drive: unknown[]; weak: boolean[] }, f = <X extends { team?: number }>(q: X) => { if (q.team !== undefined) q.team = 1 - q.team }
+    for (const u of S.units) { f(u); if (u.bound !== undefined) u.bound = 1 - u.bound } for (const q of [S.blds, S.shots, S.marks ?? [], this.ev] as { team?: number }[][]) for (const o of q) f(o); for (const e of this.ev) if (e.to !== undefined) e.to = 1 - e.to; for (const n of S.nodes) if (n.by !== undefined) n.by = 1 - n.by
+    S.teams.reverse(); T.mods.reverse(); T.drive.reverse(); T.weak.reverse(); [this.seen, this.seen1] = [this.seen1, this.seen]; [this.vis, this.vis1] = [this.vis1, this.vis]; [S.setup.me, S.setup.rival] = [S.setup.rival, S.setup.me]; if (S.glide) S.glide.team = 1 - (S.glide.team ?? 0)
+    if (S.log) S.log = S.log.map(([a, b]) => [b, a]); if (S.over) { S.over.win = !S.over.win; S.over.why = S.over.win ? 'The enemy King is dead.' : 'The King is dead.' } this.grid.turned ^= 1; this.sea.turned ^= 1
+  }
   /** Whether a person leads this side. */
   human(team: number) { return !team || !!this.s.setup.friend }
   god(team: number, k: 'money' | 'fast' | 'people' | 'safe' | 'map') { return this.s.teams[team].god?.[k] }
@@ -273,13 +282,14 @@ export class World {
   // ------------------------------------------------------------ player commands
   order(ids: number[], o: Order, queue = false, team = 0) {
     const us = ids.map(i => this.uid.get(i)).filter((u): u is Unit => !!u && u.team === team); if (!us.length) return
+    if (o.k === 'attack' && this.peace) { if (this.human(team)) this.ev.push({ to: team, k: 'msg', s: `Peace for ${Math.floor(this.peace / 60)}:${String(Math.floor(this.peace % 60)).padStart(2, '0')} more. Nobody can attack yet`, team }); return }
     const g = this.gid++
     for (const u of us) this.give(u, { ...o, g }, queue)
   }
   give(u: Unit, o: Order, queue = false) {
     if (u.bound !== undefined || u.still) return
     if (u.tun !== undefined) { u.q = queue ? [...u.q, o] : [o]; return }  // underground: he does it when he comes out
-    if (queue && u.o) { u.q.push(o); return } if (u.in && !this.alight(u)) { if (u.team === 0) this.ev.push({ k: 'msg', s: 'Too far from the shore', team: 0 }); return }
+    if (queue && u.o) { u.q.push(o); return } if (u.in && !this.alight(u)) { if (this.human(u.team)) this.ev.push({ to: u.team, k: 'msg', s: 'Too far from the shore', team: 0 }); return }
     if (o.k !== 'build' && o.k !== 'gather') u.job = undefined
     u.was = undefined; u.o = o; u.q = []; this.reset(u); if (o.k === 'move' || o.k === 'amove' || o.k === 'guard') { u.gx = o.x!; u.gy = o.y! }
   }
@@ -308,14 +318,14 @@ export class World {
     const b = u.tun === undefined ? undefined : this.bid.get(u.in!), e = this.bid.get(b?.link ?? 0); if (!b || !e) return null
     const f = Math.max(0, Math.min(1, 1 - u.tun! / (1.5 + Math.hypot(e.x - b.x, e.y - b.y) / 7))), a = Math.atan2(e.y - b.y, e.x - b.x), w = (u.id % 5 - 2) * .55; return { x: b.x + (e.x - b.x) * f - Math.sin(a) * w, y: b.y + (e.y - b.y) * f + Math.cos(a) * w, a }
   }
-  private drive = [{ made: 0, used: 0 }, { made: 0, used: 0 }]; private weak = false
+  private drive = [{ made: 0, used: 0 }, { made: 0, used: 0 }]; private weak = [false, false]
   /** Mill power made and used by one side. */
   millPower(team: number) { return this.drive[team] }
   /** How well a building that needs mill power runs: 1 is full speed, 0 stands still. Below a third of the power needed, everything stops. */
   juice(b: Building) { if (!this.s.setup.mills || !((BUILDS[b.t].mill ?? 0) < 0)) return 1; const { made, used } = this.drive[b.team], k = used ? made / used : 1; return k >= 1 ? 1 : k < .34 ? 0 : k }
   private gears() {
     if (!this.s.setup.mills) return; for (const t of [0, 1]) { let made = 0, used = 0; for (const b of this.s.blds) if (b.team === t && b.p >= 1 && !b.ruin) { const m = BUILDS[b.t].mill ?? 0; if (m > 0) made += m; else used -= m } this.drive[t] = { made, used } }
-    const d = this.drive[0], weak = d.used > d.made; if (weak && !this.weak) this.ev.push({ k: 'msg', s: d.made < d.used * .34 ? 'No mill power: workshops and big guns have stopped. Build windmills' : 'Not enough mill power: workshops and big guns are slow. Build a windmill', team: 0 }); this.weak = weak
+    for (const t of [0, 1]) if (this.human(t)) { const d = this.drive[t], weak = d.used > d.made; if (weak && !this.weak[t]) this.ev.push({ k: 'msg', s: d.made < d.used * .34 ? 'No mill power: workshops and big guns have stopped. Build windmills' : 'Not enough mill power: workshops and big guns are slow. Build a windmill', team: t }); this.weak[t] = weak }
   }
   /** Soldiers of one side, weighed by the room they take. */
   might(team: number) { let n = 0; for (const u of this.s.units) if (u.team === team && UNITS[u.t].dmg > 0 && u.t !== 'villager' && u.t !== 'king' && u.t !== 'decoy') n += UNITS[u.t].pop || 3; return n }
@@ -326,14 +336,14 @@ export class World {
     for (const u of us) { u.tg = 0; u.hold = undefined } this.moveGroup(us.map(u => u.id), to?.x ?? k!.x, to ? to.y - to.d / 2 - 6 : k!.y - 4, 'move', 'Box', false, team); return H ? 'hospital' : to ? 'hall' : 'king'
   }
   /** Raise or lower the King's banner: soldiers near him fight harder, but the enemy sees where he stands, wherever he is. */
-  banner(team = 0, up?: boolean) { const k = this.king(team); if (!k || k.bound !== undefined || !this.s.setup.brave || k.in) return false; k.banner = (up ?? !k.banner) || undefined; if (k.banner) { k.cov = undefined; this.ev.push({ k: 'msg', s: team ? 'The rival King has raised his banner' : 'Your King raises his banner. The enemy can see him' }) } return !!k.banner }
+  banner(team = 0, up?: boolean) { const k = this.king(team); if (!k || k.bound !== undefined || !this.s.setup.brave || k.in) return false; k.banner = (up ?? !k.banner) || undefined; if (k.banner) { k.cov = undefined; this.news({ k: 'msg' }, team, 'Your King raises his banner. The enemy can see him', 'The rival King has raised his banner') } return !!k.banner }
   private linked(b: Building) { const e = this.bid.get(b.link ?? 0); return !!e && !e.ruin && e.p >= 1 }
   holdOf(id: number) { const q = this.bid.get(id); if (q?.still || this.uid.get(id)?.still) return 0; if (q && BUILDS[q.t].tunnel) return q.p >= 1 && !q.ruin && this.linked(q) ? 60 : 0; const u = this.uid.get(id), b = this.bid.get(id); return u ? UNITS[u.t].hold ?? 0 : b && b.p >= 1 && (!b.ruin || b.t === 'fort') ? BUILDS[b.t].hold ?? 0 : 0 }
   aboard(id: number) { return this.s.units.filter(u => u.in === id) }
   private load(id: number) { let n = 0; for (const u of this.s.units) if (u.in === id) n += UNITS[u.t].engine ? 3 : 1; return n }
   canEnter(u: Unit, id: number) { const d = UNITS[u.t], h = this.uid.get(id) ?? this.bid.get(id); return !!h && (h.team === u.team || h.t === 'fort' && !!(h as Building).ruin) && h !== u && !d.hold && !d.naval && !d.fly && !d.boss && this.load(id) + (d.engine ? 3 : 1) <= this.holdOf(id) && !(d.engine && h.t !== 'barge' && h.t !== 'cog') }
   private board(u: Unit, o: Order) {
-    const h = this.uid.get(o.id!), b = this.bid.get(o.id!); if (!this.canEnter(u, o.id!)) { if (u.team === 0 && (h || b)) this.ev.push({ k: 'msg', s: b && b.team !== u.team ? 'Enemies got inside first' : 'No room inside', team: 0 }); this.next(u); return }
+    const h = this.uid.get(o.id!), b = this.bid.get(o.id!); if (!this.canEnter(u, o.id!)) { if (this.human(u.team) && (h || b)) this.ev.push({ to: u.team, k: 'msg', s: b && b.team !== u.team ? 'Enemies got inside first' : 'No room inside', team: 0 }); this.next(u); return }
     const R = h ? pt(h.x, h.y) : this.solid(b!), near = h ? UNITS[h.t].r + (UNITS[h.t].naval ? 7 : 1.6) : 1.6
     if (rectDist(u.x, u.y, R) <= near) { const later = b && BUILDS[b.t].tunnel ? [...u.q] : []; u.job = undefined; this.next(u); u.o = null; u.q = later; u.in = o.id; u.banner = undefined; u.hid = true; u.an = 'idle'; u.cov = undefined; if (b?.t === 'fort' && b.ruin) this.occupy(b, u.team); if (b && BUILDS[b.t].tunnel) { const e = this.bid.get(b.link!)!; u.tun = 1.5 + Math.hypot(e.x - b.x, e.y - b.y) / 7 } if (u.team === 0) this.ev.push({ k: 'board', x: u.x, y: u.y, t: u.t }); return }
     if (h && u.rp > 1) u.rp = 1; this.route(u, R, near - .4); if (this.walk(u) || u.wt > 8) { if (u.wt > 4) this.next(u); else { u.path = null; u.rp = 0; u.wt++ } }
@@ -417,7 +427,7 @@ export class World {
 
   // ------------------------------------------------------------ main step
   step() {
-    const S = this.s; if (S.over || S.council) return; if (S.tick % 10 === 0) this.gears(); if (S.tick % 200 === 0) (S.log ??= []).push([this.might(0), this.might(1)]); S.tick++; S.time += DT; this.budget = 7; if (S.tick % 40 === 0) this.shared.clear()
+    const S = this.s; if (S.over || S.council) return; if (S.tick % 10 === 0) this.gears(); if (S.tick % 200 === 0) (S.log ??= []).push([this.might(0), this.might(1)]); const calm = this.peace; S.tick++; S.time += DT; if (calm && !this.peace) this.ev.push({ k: 'truce', s: 'The peace is over. Now both sides can attack' }); this.budget = 7; if (S.tick % 40 === 0) this.shared.clear()
     for (const h of this.full) h.length = 0; this.full.length = 0  // only the squares somebody stood in: emptying all 16,384 took most of the step
     for (const u of S.units) if (!u.in) { const h = this.hash[Math.min(HN - 1, Math.max(0, (u.y + HALF) >> 2)) * HN + Math.min(HN - 1, Math.max(0, (u.x + HALF) >> 2))]; if (!h.length) this.full.push(h); h.push(u) }
     if (S.tick % 20 === 1) { this.workers.clear(); for (const u of S.units) if (u.job) this.workers.set(u.job.id, (this.workers.get(u.job.id) ?? 0) + 1) }
@@ -440,7 +450,7 @@ export class World {
     if (!k.in && this.spots(1 - team, k)) T.trail = { x: k.x, y: k.y, t: S.time }
     if (T.exile! >= BETRAY.after && (T.exile! - BETRAY.after) % BETRAY.every < dt) { T.trail = { x: k.x, y: k.y, t: S.time }; this.ev.push(team ? { k: 'rumour', x: k.x, y: k.y, s: 'Enemy King sighted' } : { k: 'rumour', x: k.x, y: k.y, s: 'The King has been discovered' }) }
     let foes = 0, guards = 0; if (!k.in) this.around(k.x, k.y, 10, (o, q) => { const d = UNITS[o.t]; if (o.hid || o === k || d.dmg <= 5 || d.engine || d.fly || d.naval || d.cls === 'worker') return; if (o.team === team) guards++; else if (q < 8) foes++ })
-    const was = T.grip ?? 0, held = !smoked && foes >= CAPTURE.foes && foes >= guards * 3; T.grip = Math.max(0, Math.min(1, was + (held ? dt / CAPTURE.time : -dt / 6)))
+    const was = T.grip ?? 0, held = !smoked && !this.peace && foes >= CAPTURE.foes && foes >= guards * 3; T.grip = Math.max(0, Math.min(1, was + (held ? dt / CAPTURE.time : -dt / 6)))
     // men closing the ring round a King hold him instead of cutting him down. Only a direct order to attack still kills him
     if (held) this.around(k.x, k.y, 8, o => { if (o.team !== team && o.tg === k.id && o.o?.k !== 'attack') { o.tg = 0; o.path = null; if (o.o?.k === 'amove') this.next(o) } })
     if (held && !was) this.ev.push(team ? { k: 'msg', s: 'Enemy King surrounded' } : { k: 'danger', x: k.x, y: k.y, s: 'The King is surrounded' })
@@ -450,7 +460,7 @@ export class World {
   private bind(k: Unit) {
     const S = this.s, T = S.teams[k.team]; if (k.in) this.alight(k, true); k.bound = 1 - k.team; k.led = true; k.hp = Math.max(k.hp, k.max * .35); k.o = null; k.q = []; k.tg = 0; k.path = null; k.rp = 0; k.banner = k.cov = k.hid = undefined; T.grip = 1; T.trail = { x: k.x, y: k.y, t: S.time }
     for (const u of S.units) if (u.team !== k.team) { if (u.tg === k.id) u.tg = 0; if (u.o?.k === 'attack' && u.o.id === k.id) this.next(u) }
-    this.ev.push({ k: 'danger', x: k.x, y: k.y, team: k.team, s: k.team ? 'You have the enemy King! Bring him home for the most XP' : 'Your King is a prisoner! Free him before he reaches the enemy hall' })
+    this.news({ k: 'danger', x: k.x, y: k.y, team: k.team }, k.team, 'Your King is a prisoner! Free him before he reaches the enemy hall', 'You have the enemy King! Bring him home for the most XP')
   }
   /** Settle for the prisoner: end the battle now, for less than bringing him home would pay. */
   claim() { const S = this.s, k = this.king(1); if (S.over || k?.bound !== 0) return false; S.over = { win: true, why: 'The enemy King was taken prisoner.', how: 'taken' }; this.ev.push({ k: 'over' }); return true }
@@ -459,9 +469,9 @@ export class World {
     const S = this.s, T = S.teams[k.team], by = k.bound!; let foes = 0, own = 0; const men: Unit[] = []
     this.around(k.x, k.y, 11, o => { const d = UNITS[o.t]; if (o.hid || o.in || o === k || d.dmg <= 5 || d.engine || d.fly || d.naval || d.cls === 'worker') return; if (o.team === by) { foes++; if (!o.o && !o.tg) men.push(o) } else own++ })
     k.led = foes > 0 && foes >= own; T.trail = { x: k.x, y: k.y, t: S.time }; T.grip = Math.max(0, Math.min(1, (T.grip ?? 1) + dt * (k.led ? 1 / 8 : own ? -1 / 5 : -1 / 10)))
-    if (T.grip <= 0) { k.bound = k.led = undefined; k.path = null; k.hp = Math.max(k.hp, k.max * .5); this.ev.push({ k: 'msg', s: k.team ? 'The enemy King has escaped' : 'Your King is free again' }); return }
+    if (T.grip <= 0) { k.bound = k.led = undefined; k.path = null; k.hp = Math.max(k.hp, k.max * .5); this.news({ k: 'msg' }, k.team, 'Your King is free again', 'The enemy King has escaped'); return }
     if (k.led) for (const m of men) if (Math.hypot(m.x - k.x, m.y - k.y) > 3.5) this.give(m, { k: 'move', x: k.x + (this.rnd() - .5) * 4, y: k.y + (this.rnd() - .5) * 4 })
-    const h = this.tc(by); if (!h) return; const far = rectDist(k.x, k.y, this.solid(h)); if (far < 45 && !k.kills) { k.kills = 1; this.ev.push({ k: 'danger', x: k.x, y: k.y, team: k.team, s: k.team ? 'Almost home with the enemy King' : 'Last chance! Your King is close to the enemy hall' }) } else if (far > 60) k.kills = 0
+    const h = this.tc(by); if (!h) return; const far = rectDist(k.x, k.y, this.solid(h)); if (far < 45 && !k.kills) { k.kills = 1; this.news({ k: 'danger', x: k.x, y: k.y, team: k.team }, k.team, 'Last chance! Your King is close to the enemy hall', 'Almost home with the enemy King') } else if (far > 60) k.kills = 0
     if (far < 5 && k.led) { S.over = k.team ? { win: true, why: 'The enemy King was brought to your hall.', how: 'home' } : { win: false, why: 'Your King was brought to the enemy hall.' }; this.ev.push({ k: 'over' }) }
   }
   /** A captive walks towards the hall of the side that holds him, slowly, and stands still when nobody leads him. */
@@ -584,7 +594,9 @@ export class World {
     if (!o && !u.hold && !u.tg && Math.hypot(u.x - u.gx, u.y - u.gy) > 4 && u.t !== 'villager' && u.t !== 'fishboat' && u.t !== 'caravan' && S.tick % 60 === u.id % 60) u.o = { k: 'move', x: u.gx, y: u.gy }
   }
   private next(u: Unit) { const n = u.q.shift(); const job = u.job; u.o = null; this.reset(u); u.gx = u.x; u.gy = u.y; if (n) { u.o = n; if (n.x !== undefined) { u.gx = n.x; u.gy = n.y! } } else if (job && u.t === 'villager') u.o = { k: 'gather', id: job.id } }
-  private valid(id: number, team: number) { const t = this.uid.get(id); if (t) return t.hp > 0 && t.team !== team && this.spots(team, t); const b = this.bid.get(id); return !!b && b.team !== team && !b.ruin }
+  /** Seconds of peace left. While both sides prepare, nobody can hurt or capture anybody. In Survival it is simply the time before the first wave. */
+  get peace() { const q = this.s.setup; return q.prep && q.mode !== 'Survival' && q.mode !== 'Story' ? Math.max(0, q.prep * 60 - this.s.time) : 0 }
+  private valid(id: number, team: number) { if (this.peace) return false; const t = this.uid.get(id); if (t) return t.hp > 0 && t.team !== team && this.spots(team, t); const b = this.bid.get(id); return !!b && b.team !== team && !b.ruin }
   private acquire(u: Unit, blds: boolean) {
     const d = UNITS[u.t]; if (u.t === 'villager') return; let best = 0, bs = 1e9; const R = u.hold ? this.range(u.t, u.team) + 1 : Math.max(d.sight * .8 * this.air.sight, this.range(u.t, u.team) + 2)
     this.around(u.x, u.y, R, (o, q) => { if (o.team === u.team || o.hp <= 0 || o.hid || o.still || o.bound !== undefined || o.t === 'king' && (this.s.teams[o.team].grip ?? 0) > 0 && !u.hold || UNITS[o.t].fly && !d.proj || (UNITS[o.t].naval || o.swim) && !d.proj || !d.proj && o.t === 'villager' && this.grid.occ[cell(o.x, o.y)] && !this.grid.openAt(o.x, o.y, u.team) /* at work inside a mine: no blade reaches him, so the mine itself is struck */ || !this.spots(u.team, o)) return; const c = UNITS[o.t].cls, v = d.vs?.[c] ?? 1, s = q / v + (c === 'worker' ? 5 : 0) + (o.id === u.tg ? -2.5 : 0) + (c === 'royal' ? -1 : 0); if (d.vs?.building && c !== 'siege' && d.engine && !d.proj) return; if (s < bs) { bs = s; best = o.id } })
@@ -625,7 +637,7 @@ export class World {
     if (u.rp > 0 && u.path && !u.path.length) return  // waiting before another try
     if (u.rp > .8) u.rp = .8; this.route(u, pt(n.x, n.y), Math.max(.9, r * .8)); if (this.walk(u)) {
       u.path = null; u.rp = Math.min(u.rp, .3); if ((D < r + 3 || this.grid.los(u.x, u.y, n.x, n.y, u.team)) && ++u.wt < 30) return
-      u.rp = 1.5; u.path = []; u.pi = 0; if (u.an === 'walk') { u.an = 'idle'; u.at = 0 } if (++u.wt > 3) { if (u.team === 0) this.ev.push({ k: 'msg', s: 'Your hunters cannot reach that animal', team: 0 }); this.next(u) }  // it stands behind water or rock
+      u.rp = 1.5; u.path = []; u.pi = 0; if (u.an === 'walk') { u.an = 'idle'; u.at = 0 } if (++u.wt > 3) { if (this.human(u.team)) this.ev.push({ to: u.team, k: 'msg', s: 'Your hunters cannot reach that animal', team: 0 }); this.next(u) }  // it stands behind water or rock
     }
   }
   private preyNear(x: number, y: number, max: number, team: number) { let best: Node | null = null, bd = max; for (const n of this.s.nodes) if (n.k === 'beast' && !n.dead && (team || this.seen[this.fc(n.x, n.y)])) { const d = Math.hypot(n.x - x, n.y - y); if (d < bd) { bd = d; best = n } } return best }
@@ -675,11 +687,12 @@ export class World {
     }
   }
   hurt(t: Unit, raw: number, src: number, how: string, team: number) {
+    if (t.team !== team && this.peace) return
     if (t.team === 0 && this.god(0, 'safe')) return
     if (t.in || t.still || t.bound !== undefined) return; if (t.t === 'king' && this.has('guardhq', t.team)) raw *= .75; if (UNITS[t.t].mounted) raw *= 1 - .15 * this.tech(t.team, 'barding'); if (UNITS[t.t].engine && how === 'shot') raw *= 1 + .3 * this.tech(team, 'wildfire')
     if (t.hp <= 0) return; const S = this.s, g = this.grp(t.t); t.loud = S.time; t.cov = undefined; { const a = this.uid.get(src); if (a) { a.loud = S.time; a.cov = undefined } } let arm = UNITS[t.t].armor + this.add(t.team, 'armor_' + g) + (g === 'worker' ? 0 : this.tech(t.team, 'plate')); if (t.team === 1) { const e = S.units.find(o => o.t === 'emperor'); if (e && Math.hypot(e.x - t.x, e.y - t.y) < 14) arm += 4 }
     let d = Math.max(raw * .2, raw - arm); if (how === 'shot' && g === 'infantry') d *= this.mul(t.team, 'arrowproof'); if (t.team === 0 && S.buffs.iron > S.time) d *= .5; if (this.led(t, 'wallTo')) d *= 1 - HERO.shield; t.hp -= d; const a = this.uid.get(src)
-    if (how !== 'blast' || this.rnd() < .4) this.ev.push({ k: 'blood', x: t.x, y: t.y, t: t.t }); if (t.team === 0 && S.tick % 5 === 0) this.ev.push({ k: 'alarm', x: t.x, y: t.y, t: t.t })
+    if (how !== 'blast' || this.rnd() < .4) this.ev.push({ k: 'blood', x: t.x, y: t.y, t: t.t }); if (this.human(t.team) && S.tick % 5 === 0) this.ev.push({ to: t.team, k: 'alarm', x: t.x, y: t.y, t: t.t })
     if (a) this.rouse(t.x, t.y, t.team, a.id)
     if (a && (!t.o || t.o.k === 'guard') && !t.tg && t.t !== 'villager' && !t.hold) { t.tg = a.id; t.path = null; t.rp = 0 } if (a && t.t === 'villager' && t.team === 1 && UNITS[a.t].cls !== 'worker') { const c = this.tc(1); if (c && t.o?.k !== 'move') { t.q = []; const job = t.job; t.o = { k: 'move', x: c.x, y: c.y - 8 }; this.reset(t); t.job = job } }
     if (t.hp <= 0) { if (a) { a.kills++; const rk = a.kills >= 14 ? 3 : a.kills >= 7 ? 2 : a.kills >= 3 ? 1 : 0; if (rk > a.rk && a.t !== 'villager' && !UNITS[a.t].boss) { a.rk = rk; const m = this.maxHp(a); a.hp += m - a.max; a.max = m; if (a.team === 0) this.ev.push({ k: 'rank', x: a.x, y: a.y }) } } S.teams[team].killed++; S.teams[t.team].lost++; if (this.add(team, 'bounty')) S.teams[team].res.gold += this.add(team, 'bounty'); if (team === 0 && a) S.seenBy['by_' + UNITS[a.t].cls] = (S.seenBy['by_' + UNITS[a.t].cls] ?? 0) + 1; this.kill(t) }
@@ -697,7 +710,7 @@ export class World {
     const m = own(['market']), t = this.tc(u.team); if (!m.length || !t) return false; const far = m.sort((a, b) => Math.hypot(b.x - t.x, b.y - t.y) - Math.hypot(a.x - t.x, a.y - t.y))[0], g = n.k % 2 ? t : far
     this.route(u, this.solid(g), 1.8); if (this.walk(u) || rectDist(u.x, u.y, this.solid(g)) < 2.6) { const c = Math.round((8 + Math.hypot(far.x - t.x, far.y - t.y) * .55) * this.mul(u.team, 'g_gold') * this.gain(u.team)); if (n.k) { this.s.teams[u.team].res.gold += c; this.earn(u, 'gold', c) } n.k++; n.w = 2; u.path = null; u.rp = 0 } else if (u.wt > 5) { u.wt = 0; n.k++ } return true
   }
-  private earn(u: Unit, t: Res, n: number) { if (u.team === 0) this.ev.push({ k: 'earn', x: u.x, y: u.y, t, n: Math.round(n) }) }
+  private earn(u: Unit, t: Res, n: number) { if (this.human(u.team)) this.ev.push({ to: u.team, k: 'earn', x: u.x, y: u.y, t, n: Math.round(n) }) }
   /** Idle soldiers nearby come to the aid of whoever is being attacked. */
   private rouse(x: number, y: number, team: number, foe: number) { if (this.s.tick % 6) return; this.around(x, y, 30, o => { if (o.team === team && (!o.o || o.o.k === 'guard') && !o.tg && !o.hold && o.t !== 'villager' && o.t !== 'king' && UNITS[o.t].dmg) { o.tg = foe; o.path = null; o.rp = 0 } }) }
   /** The general of one side, if he is on his feet. */
@@ -707,29 +720,30 @@ export class World {
   private led(u: Unit, k: 'chargeTo' | 'wallTo') { const H = this.s.teams[u.team].hero; if (!H || H[k] <= this.s.time || UNITS[u.t].cls === 'worker' || UNITS[u.t].engine) return false; const h = this.hero(u.team); return !!h && Math.hypot(h.x - u.x, h.y - u.y) < HERO.r }
   /** Seconds until an ability can be used again, or -1 without a general. */
   ready(k: 'charge' | 'wall', team = 0) { const H = this.s.teams[team].hero; return H && this.hero(team) ? Math.max(0, H[k] - this.s.time) : -1 }
-  lead(k: 'charge' | 'wall', team = 0) { const h = this.hero(team), H = this.s.teams[team].hero; if (!h || !H || h.in || this.ready(k, team) > 0) return false; H[k] = this.s.time + HERO.wait; H[`${k}To`] = this.s.time + HERO.time; if (!team || this.spots(0, h)) this.ev.push({ k: 'msg', s: `${h.name}: ${k === 'charge' ? 'Charge!' : 'Shields up!'}` }); return true }
+  lead(k: 'charge' | 'wall', team = 0) { const h = this.hero(team), H = this.s.teams[team].hero; if (!h || !H || h.in || this.ready(k, team) > 0) return false; H[k] = this.s.time + HERO.wait; H[`${k}To`] = this.s.time + HERO.time; for (const t of this.s.setup.friend ? [0, 1] : [0]) if (t === team || this.spots(t, h)) this.ev.push({ to: t, k: 'msg', s: `${h.name}: ${k === 'charge' ? 'Charge!' : 'Shields up!'}` }); return true }
   /** Once a second: the fallen general comes back to his hall, and the rival's general gives his orders. */
   private heroes() {
-    for (const t of [0, 1]) { const H = this.s.teams[t].hero, tc = H?.back && this.s.time >= H.back ? this.tc(t) : undefined; if (H && tc) { H.back = undefined; const u = this.general(t, tc.x + 3, tc.y - tc.d / 2 - 3); if (!t) this.ev.push({ k: 'msg', s: `${u.name} is back` }) } }
-    const h = this.hero(1); if (!h || h.in) return; let own = 0, foes = 0; this.around(h.x, h.y, HERO.r, o => { if (UNITS[o.t].cls === 'worker') return; if (o.team === 1) own++; else if (this.spots(1, o)) foes++ }); if (foes < 3 || own < 4) return; const H = this.s.teams[1].hero!; if (H.chargeTo > this.s.time || H.wallTo > this.s.time) return; if (!(foes > own ? this.lead('wall', 1) : this.lead('charge', 1))) this.lead(foes > own ? 'charge' : 'wall', 1)
+    for (const t of [0, 1]) { const H = this.s.teams[t].hero, tc = H?.back && this.s.time >= H.back ? this.tc(t) : undefined; if (H && tc) { H.back = undefined; const u = this.general(t, tc.x + 3, tc.y - tc.d / 2 - 3); if (this.human(t)) this.ev.push({ to: t, k: 'msg', s: `${u.name} is back` }) } }
+    const h = this.hero(1); if (!h || h.in || this.s.setup.friend) return; let own = 0, foes = 0; this.around(h.x, h.y, HERO.r, o => { if (UNITS[o.t].cls === 'worker') return; if (o.team === 1) own++; else if (this.spots(1, o)) foes++ }); if (foes < 3 || own < 4) return; const H = this.s.teams[1].hero!; if (H.chargeTo > this.s.time || H.wallTo > this.s.time) return; if (!(foes > own ? this.lead('wall', 1) : this.lead('charge', 1))) this.lead(foes > own ? 'charge' : 'wall', 1)
   }
   private kill(t: Unit) {
-    if (t.t === 'general') { const H = this.s.teams[t.team].hero; if (H) { H.back = this.s.time + HERO.back; H.kills = t.kills; H.rk = t.rk; H.chargeTo = H.wallTo = 0; this.ev.push({ k: 'msg', s: t.team ? `${t.name} has fallen` : `${t.name} has fallen. He comes back in ${HERO.back / 60} minutes` }) } }
-    const S = this.s; if (t.t === 'decoy') this.ev.push({ k: 'msg', s: t.team ? 'That was only a decoy King' : 'Your decoy King has fallen' }); if (UNITS[t.t].hold) for (const p of this.aboard(t.id)) { this.alight(p, true); if (UNITS[t.t].fly || UNITS[t.t].naval) p.hp = Math.max(1, p.hp * .5) }
+    if (t.t === 'general') { const H = this.s.teams[t.team].hero; if (H) { H.back = this.s.time + HERO.back; H.kills = t.kills; H.rk = t.rk; H.chargeTo = H.wallTo = 0; this.news({ k: 'msg' }, t.team, `${t.name} has fallen. He comes back in ${HERO.back / 60} minutes`, `${t.name} has fallen`) } }
+    const S = this.s; if (t.t === 'decoy') this.news({ k: 'msg' }, t.team, 'Your decoy King has fallen', 'That was only a decoy King'); if (UNITS[t.t].hold) for (const p of this.aboard(t.id)) { this.alight(p, true); if (UNITS[t.t].fly || UNITS[t.t].naval) p.hp = Math.max(1, p.hp * .5) }
     S.units.splice(S.units.indexOf(t), 1); this.uid.delete(t.id); this.ev.push({ k: 'die', x: t.x, y: t.y, t: t.t, team: t.team, n: t.dir })
     if (t.t === 'king') { S.over = t.team === 0 ? { win: false, why: this.stage?.m.killed ?? 'The King is dead.' } : { win: true, why: 'The enemy King is dead.', how: 'killed' }; this.ev.push({ k: 'over' }) }
     const p = UNITS[t.t].boss && Object.entries(POWERS).find(([, q]) => q.from === t.t); if (p) { S.powers.push({ id: p[0], charges: p[1].charges, until: S.wave.n + 3 }); while (S.powers.length > 2) S.powers.shift(); this.ev.push({ k: 'msg', s: `${UNITS[t.t].name} slain. Captured: ${p[1].name}` }) }
   }
   hurtB(b: Building, raw: number, team: number, src = 0) {
+    if (b.team !== team && this.peace) return
     if (b.team === 0 && team === 1 && this.god(0, 'safe')) return
     if (b.ruin || b.still) return; if (b.t === 'fort') { const l = this.aboard(b.id), o = l[Math.floor(this.rnd() * l.length)]; this.ev.push({ k: 'chip', x: b.x, y: b.y, t: b.t }); if (o) { o.in = undefined; this.hurt(o, raw * .6, src, 'blast', team); if (o.hp > 0) { o.in = b.id; o.tg = 0 } } this.empty(b); return }
-    b.hp -= Math.max(raw * .25, raw - (BUILDS[b.t].cost.stone ? 4 : 0)); this.ev.push({ k: 'chip', x: b.x, y: b.y, t: b.t }); if (b.team === 0 && this.s.tick % 5 === 0) this.ev.push({ k: 'alarm', x: b.x, y: b.y, t: b.t }); if (this.uid.has(src)) this.rouse(b.x, b.y, b.team, src)
+    b.hp -= Math.max(raw * .25, raw - (BUILDS[b.t].cost.stone ? 4 : 0)); this.ev.push({ k: 'chip', x: b.x, y: b.y, t: b.t }); if (this.human(b.team) && this.s.tick % 5 === 0) this.ev.push({ to: b.team, k: 'alarm', x: b.x, y: b.y, t: b.t }); if (this.uid.has(src)) this.rouse(b.x, b.y, b.team, src)
     if (b.hp <= 0) { this.s.teams[team].killed++; this.ruin(b) }
   }
   private ruin(b: Building) {
     const S = this.s; this.stamp(b, false); b.ruin = S.time; b.hp = 0; b.q = []; const inner = b.t === 'tc' ? this.aboard(b.id).find(p => p.t === 'king') : undefined; for (const p of this.aboard(b.id)) this.alight(p, true); if (b.node) { const n = this.nodeId.get(b.node); if (n) n.busy = undefined } this.ev.push({ k: 'collapse', x: b.x, y: b.y, t: b.t, n: b.w }); if (b.t === 'tc') {
       const T = S.teams[b.team], W = S.teams[1 - b.team]; for (const r of RES) { const q = Math.floor(T.res[r] * .3); T.res[r] -= q; if (S.setup.mode !== 'Survival') W.res[r] += q } if (inner) { const p = this.refuge(inner); if (p) { [inner.x, inner.y] = p; this.next(inner); inner.loud = undefined } }
-      this.ev.push({ k: 'fallen', team: b.team, x: inner?.x, y: inner?.y, s: b.team ? 'Enemy town hall destroyed' : inner ? 'Town hall lost. The King has escaped' : 'Town hall lost' })
+      this.news({ k: 'fallen', team: b.team, x: inner?.x, y: inner?.y }, b.team, inner ? 'Town hall lost. The King has escaped' : 'Town hall lost', 'Enemy town hall destroyed')
     }
     for (const u of S.units) if (u.tg === b.id) { u.tg = 0; u.path = null; u.rp = 0 } this.bid.delete(b.id); this.bid.set(b.id, b)
   }
@@ -753,7 +767,7 @@ export class World {
     let goal: Rect, reach = 1.1
     if (b?.t === 'farm') { u.spot ??= [b.x - 1 + this.rnd() * 7, b.y - 3.6 + this.rnd() * 7.2]; goal = pt(...u.spot); reach = .8 } else if (b) goal = this.solid(b); else { goal = pt(n!.x, n!.y); reach = n!.k === 'tree' || n!.k === 'beast' ? 1.3 : 3 }
     if (u.ph !== 'work') { if (rectDist(u.x, u.y, goal) <= reach + .35) { u.ph = 'work'; u.at = 0; if (n?.k === 'beast' && !n.dead) { n.dead = true; this.ev.push({ k: 'slain', x: n.x, y: n.y, t: n.v, id: n.id }) } } else { this.route(u, goal, reach); if (this.walk(u) && rectDist(u.x, u.y, goal) > reach + .5) { u.path = null; u.rp = 0; if (u.wt > 3) { u.wt = 0; const m = n && this.nearestNode(u.x + (this.rnd() - .5) * 16, u.y + (this.rnd() - .5) * 16, n.k, 40, u.team); if (m) { u.o = { k: 'gather', id: m.id }; u.job = { id: m.id, r } } } } return } }
-    const cx = b?.t === 'farm' ? u.x + Math.cos(u.id) : b ? b.x : n!.x, cy = b?.t === 'farm' ? u.y + Math.sin(u.id) : b ? b.y : n!.y; u.dir = turn(u.dir, Math.atan2(cy - u.y, cx - u.x), .2); if (u.an !== 'act' || u.at > 1.15) { u.an = 'act'; u.at = 0; if (u.team === 0) this.ev.push({ k: 'chop', x: u.x, y: u.y, t: r }) }
+    const cx = b?.t === 'farm' ? u.x + Math.cos(u.id) : b ? b.x : n!.x, cy = b?.t === 'farm' ? u.y + Math.sin(u.id) : b ? b.y : n!.y; u.dir = turn(u.dir, Math.atan2(cy - u.y, cx - u.x), .2); if (u.an !== 'act' || u.at > 1.15) { u.an = 'act'; u.at = 0; if (this.human(u.team)) this.ev.push({ to: u.team, k: 'chop', x: u.x, y: u.y, t: r }) }
     const T = this.s.teams[u.team], mill = r === 'food' && this.s.blds.some(q => q.t === 'windmill' && q.team === u.team && q.p >= 1 && !q.ruin && Math.hypot(q.x - u.x, q.y - u.y) < 22) ? 1.3 : 1
     const rate = (r === 'food' ? (n?.k === 'beast' ? .95 : .72) * mill * (1 + .2 * this.tech(u.team, 'agronomy')) : r === 'wood' ? .85 : b ? .9 : .5) * this.mul(u.team, 'g_' + r) * (r !== 'food' && this.has('works', u.team) ? 1.15 : 1) * DT, src = mine ?? (b ? undefined : n); u.car ??= { r, n: 0 }; const q = src ? Math.min(rate, src.amt) : rate; u.car.n += q; if (src) { src.amt -= q; if (src.amt <= .01) this.spent(src) }
     if (b?.node) { if (u.car.n >= 5) { { const n = u.car.n * this.gain(u.team); T.res[r] += n; T.gathered += n } u.car = null; if (u.q.length) this.next(u) } } else if (u.car && u.car.n >= 10) { u.car.n = Math.round(u.car.n); u.ph = 'back'; u.path = null; u.rp = 0; u.an = 'idle' }
@@ -766,7 +780,7 @@ export class World {
     if (u.ph === 'work') u.ph = 'in'
     if (u.ph === 'in') { if (to(S.face)) { u.ph = 'dig'; u.at = 0; u.an = 'act' } u.hid = cave && u.y > b.y - 1.1; return }
     if (u.ph === 'dig') {
-      u.hid = cave; u.dir = turn(u.dir, Math.PI / 2, .2); if (u.an !== 'act' || u.at > 1.15) { u.an = 'act'; u.at = 0; if (u.team === 0) this.ev.push({ k: 'chop', x: u.x, y: u.y, t: r }) }
+      u.hid = cave; u.dir = turn(u.dir, Math.PI / 2, .2); if (u.an !== 'act' || u.at > 1.15) { u.an = 'act'; u.at = 0; if (this.human(u.team)) this.ev.push({ to: u.team, k: 'chop', x: u.x, y: u.y, t: r }) }
       u.car ??= { r, n: 0 }; const q = Math.min(1.5 * this.mul(u.team, 'g_' + r) * (this.has('works', u.team) ? 1.15 : 1) * (r !== 'stone' && this.has('smelter', u.team) ? 1.25 : 1) * DT, mine.amt); u.car.n += q; mine.amt -= q; if (mine.amt <= .01) this.spent(mine)
       if (u.car.n >= 10 || !this.nodeId.has(mine.id)) { u.car.n = Math.round(u.car.n); u.ph = 'out' } return
     }
@@ -825,8 +839,8 @@ u.ph = 'work'; b.wk++; this.bustle(u, b, R)
     if (d.dmg) { const run = this.juice(b); b.cd -= DT * run; if (b.cd <= 0 && run) { let best: Unit | null = null, bs = 1e9; const R = this.range(b.t, b.team) + (b.t === 'tc' ? 3 : 0); this.around(b.x, b.y, R, (u, q) => { if (u.team === b.team) return; const v = q / (d.vs?.[UNITS[u.t].cls] ?? 1); if (v < bs) { bs = v; best = u } }); if (best) { const t = best as Unit, n = b.t === 'tc' ? Math.min(4, b.tier!) : 1; for (let i = 0; i < n; i++) this.fire(b.x, b.y, b.t === 'tc' ? 6 : 7, t.x, t.y, d.proj!, d.dmg * (1 + .15 * this.tech(b.team, 'fletching')) * (1 + this.add(b.team, 'fire')), b.team, t.id, 0, (d.splash ?? 0) * this.mul(b.team, 'splash'), d.vs, i * .1); b.cd = d.rate! / this.mul(b.team, 'rate_tower') / (d.hold ? 1 + .12 * Math.min(10, this.load(b.id)) : 1) } else b.cd = .25 } }
     const it = b.q[0]; if (!it) return
     const run = this.juice(b)
-    if (it.k === 'unit') { const u = UNITS[it.t]; if (it.p === 0 && this.pop(b.team) + this.coming(b.team) + u.pop > this.popCap(b.team)) { if (S.tick % 200 === 0 && b.team === 0) this.ev.push({ k: 'msg', s: this.popCap(0) >= this.most(0) ? `Your kingdom is full: ${this.most(0)} people` : 'Not enough houses' }); return } it.p += fast * run * DT / u.time * this.mul(b.team, 'train') * (1 + .2 * this.tech(b.team, 'logistics')) * (this.has('quarters', b.team) ? 1.1 : 1) * (u.engine ? 1 + .2 * this.tech(b.team, 'parts') : 1); if (it.p >= 1) { b.q.shift(); this.spawn(b, it.t); if (it.loop && this.can(b.team, u.cost)) { this.pay(b.team, u.cost); b.q.push({ ...it, p: 0 }) } } }
-    else if (it.k === 'tech') { it.p += fast * run * DT / TECHS[it.t].time; if (it.p >= 1) { b.q.shift(); T.tech[it.t] = (T.tech[it.t] ?? 0) + 1; this.remod(b.team); if (b.team === 0) this.ev.push({ k: 'msg', s: `${TECHS[it.t].name} ${['I', 'II', 'III'][T.tech[it.t] - 1]} researched` }) } }
+    if (it.k === 'unit') { const u = UNITS[it.t]; if (it.p === 0 && this.pop(b.team) + this.coming(b.team) + u.pop > this.popCap(b.team)) { if (S.tick % 200 === 0 && this.human(b.team)) this.ev.push({ to: b.team, k: 'msg', s: this.popCap(b.team) >= this.most(b.team) ? `Your kingdom is full: ${this.most(b.team)} people` : 'Not enough houses' }); return } it.p += fast * run * DT / u.time * this.mul(b.team, 'train') * (1 + .2 * this.tech(b.team, 'logistics')) * (this.has('quarters', b.team) ? 1.1 : 1) * (u.engine ? 1 + .2 * this.tech(b.team, 'parts') : 1); if (it.p >= 1) { b.q.shift(); this.spawn(b, it.t); if (it.loop && this.can(b.team, u.cost)) { this.pay(b.team, u.cost); b.q.push({ ...it, p: 0 }) } } }
+    else if (it.k === 'tech') { it.p += fast * run * DT / TECHS[it.t].time; if (it.p >= 1) { b.q.shift(); T.tech[it.t] = (T.tech[it.t] ?? 0) + 1; this.remod(b.team); if (this.human(b.team)) this.ev.push({ to: b.team, k: 'msg', s: `${TECHS[it.t].name} ${['I', 'II', 'III'][T.tech[it.t] - 1]} researched` }) } }
     else { it.p += fast * DT / TIER_TIME[T.tier]; if (it.p >= 1) { b.q.shift(); this.levelUp(b) } }
   }
   private levelUp(b: Building) { const T = this.s.teams[b.team]; { { T.tier++; this.stamp(b, false); b.tier = T.tier; [b.w, b.d] = TC_SIZE[T.tier - 1]; const m = this.bMax('tc', b.team, T.tier); b.hp += m - b.max; b.max = m; this.stamp(b, true); this.evict(b); this.fell(b); this.ev.push({ k: 'tier', x: b.x, y: b.y, team: b.team, n: T.tier }) } }
@@ -848,7 +862,7 @@ u.ph = 'work'; b.wk++; this.bustle(u, b, R)
   private spawn(b: Building, t: string) {
     const lay = layer(t), dx = b.x + (this.rnd() - .5) * Math.min(3, b.w * .4), dy = b.y - b.d / 2 - 1.2; let x = dx, y = dy
     if (lay) { const busy = (px: number, py: number) => this.s.units.some(u => !u.in && layer(u.t) === lay && Math.hypot(u.x - px, u.y - py) < room(t) + room(u.t)); for (let i = 0; i < 40; i++) { const r = lay === 2 ? i * .9 : i * 1.1, a = i * 2.4; let px = b.x + Math.cos(a) * r, py = b.y + Math.sin(a) * r; if (lay === 1) [px, py] = this.sea.near(px, py, b.team, 60); if (!busy(px, py)) { x = px; y = py; break } } }
-    const u = this.addUnit(t, b.team, x, y); if (b.team === 0) this.ev.push({ k: 'ready', x: u.x, y: u.y, t })
+    const u = this.addUnit(t, b.team, x, y); if (this.human(b.team)) this.ev.push({ to: b.team, k: 'ready', x: u.x, y: u.y, t })
     if (b.rid && t === 'villager') { const q = this.nodeId.get(b.rid) ?? this.bid.get(b.rid); if (q) { this.give(u, { k: 'gather', id: b.rid }); return } }
     const rest = b.rx === undefined; let tx = b.rx ?? b.x, ty = b.ry ?? b.y - b.d / 2 - (lay === 2 ? 8 : 5); if (rest && lay === 1) [tx, ty] = this.offing(b)
     const [px, py] = this.berth(t, tx, ty, b.team, [], [u.id]); this.give(u, { k: t === 'villager' || lay || rest ? 'move' : 'amove', x: px, y: py })
@@ -887,7 +901,7 @@ u.ph = 'work'; b.wk++; this.bustle(u, b, R)
   /** How whole a building is, 0 to 1. For an old fortress: how well the people inside are. */
   health(b: Building) { if (b.t !== 'fort') return b.hp / b.max; const l = this.aboard(b.id); return l.length ? l.reduce((a, u) => a + u.hp / u.max, 0) / l.length : 0 }
   /** A fortress without people belongs to nobody. */
-  private empty(b: Building) { if (b.ruin || this.aboard(b.id).some(u => u.hp > 0)) return; b.ruin = this.s.time || .1; for (const u of this.s.units) if (u.tg === b.id) { u.tg = 0; u.path = null; u.rp = 0 } if (this.aware(b, 0)) this.ev.push({ k: 'rumour', x: b.x, y: b.y, s: b.team ? 'The enemy lost a fortress. It stands empty' : 'Your fortress stands empty. Anybody can take it' }) }
+  private empty(b: Building) { if (b.ruin || this.aboard(b.id).some(u => u.hp > 0)) return; b.ruin = this.s.time || .1; for (const u of this.s.units) if (u.tg === b.id) { u.tg = 0; u.path = null; u.rp = 0 } if (this.aware(b, 0)) this.news({ k: 'rumour', x: b.x, y: b.y }, b.team, 'Your fortress stands empty. Anybody can take it', 'The enemy lost a fortress. It stands empty') }
   /** Twice a second: whoever walks up to a find gets it. A well stays and heals people of both sides. */
   private seek() {
     const S = this.s; for (const n of S.nodes.filter(q => q.k === 'find')) { if (n.v === 'well') { this.around(n.x, n.y, 8, u => { if (!UNITS[u.t].engine && !UNITS[u.t].fly && u.hp < u.max) u.hp = Math.min(u.max, u.hp + 3) }); continue }
