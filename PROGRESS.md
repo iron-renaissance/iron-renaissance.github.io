@@ -136,3 +136,4 @@ $BL -b --factory-startup -P pack.py           # Writes game/public/art
 - **Weather and night** (`weather.ts`) and **heroes** are new switches. Checks: `ONLY='the same sky'` and `ONLY='one general a side' node tests/sim/rules.ts 0`. A battle by script with switches: `SETUP='{"heroes":true,"weather":true}' MARCH=1 node tests/sim/play.ts Conquest 15 Normal arno`.
 - **Bug fixed:** an extra rule that was switched on turned into an empty box as soon as the mouse left it.
 - Browser tests now run on the finished website copy, so work can go on meanwhile: build, serve the repository folder, `GAME_URL=http://127.0.0.1:5411 npx playwright test --project=laptop`.
+- **How to Play** is a full guide now (40 lessons). Check: `ONLY='names every single' node tests/sim/rules.ts 0`. What's New was out of date and has been written again.

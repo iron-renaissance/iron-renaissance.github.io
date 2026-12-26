@@ -57,6 +57,8 @@ Signs: `[x]` done and checked, `[~]` started, `[ ]` not started.
 - [x] E3. New deposits (switch): seen in the game, two battles, two layouts; 3 rule checks
 - [~] E4. Survival waves: bomber and fire kite seen flying in wave 17; 2 rule checks. Left: ships on water maps
 
+- [x] E-guide. How to Play explains everything (owner's wish, December 25): 40 lessons in 7 parts, all 162 people, buildings, machines, upgrades, decrees, powers and kingdoms, all extra rules, all keys. Checked by a rule check, so a new thing without a lesson fails the tests
+
 ## Cut by the owner's wish for fewer modes
 King of the Hill, The Great Work, Sandbox (the admin panel covers it), Inventor's Duel, Last Castle, Caravan War, Traitor. Sea War is Conquest on a water map. Do not build these.
 

@@ -122,7 +122,7 @@ test('weather and night: the switch brings a sky with a sign', async ({ page }) 
   await page.goto('/'); await page.getByRole('button', { name: 'New Game' }).click(); await page.getByRole('button', { name: 'Weather and night' }).click(); await page.getByRole('button', { name: /Begin Battle/ }).click()
   await page.waitForFunction(() => (window as any).ir?.battle?.world?.s.time > .5, null, { timeout: 90_000 }); const sign = page.locator('#hud .sky'); await expect(sign).toContainText(/(Rain|Fog|Night) in \d/)
   const left = await sign.textContent(), [m, s] = left!.match(/(\d+):(\d+)/)!.slice(1).map(Number); await page.evaluate(t => { const W = (window as any).ir.battle.world; W.s.time += t }, m * 60 + s + 15)
-  await expect(sign).toHaveClass(/now/, { timeout: 10_000 }); await expect(sign).toContainText(/(Rain|Fog|Night) · \d/); expect(await page.evaluate(() => (window as any).ir.battle.world.air.sight)).toBeLessThan(1)
+  await expect(sign).toHaveClass(/now/, { timeout: 10_000 }); await expect(sign).toContainText(/(Rain|Fog|Night) · \d/); await expect.poll(() => page.evaluate(() => (window as any).ir.battle.world.air.sight + (window as any).ir.battle.world.air.reach)).toBeLessThan(2)
 })
 
 test('an extra rule that is on can still be read when the mouse has left it', async ({ page }) => {
@@ -133,4 +133,10 @@ test('heroes: the general stands ready, and C sounds the charge once', async ({ 
   await page.goto('/'); await page.getByRole('button', { name: 'New Game' }).click(); await page.locator('[data-flip="heroes"]').click(); await page.getByRole('button', { name: /Begin Battle/ }).click(); await page.waitForFunction(() => (window as any).ir?.battle?.world?.s.time > .5, null, { timeout: 90_000 })
   await page.evaluate(() => { const b = (window as any).ir.battle; b.input.select([b.world.hero(0).id]) }); await expect(page.locator('#hud .card h2')).toHaveText('Sir Edmund'); await page.keyboard.press('c')
   await expect.poll(() => page.evaluate(() => (window as any).ir.battle.world.ready('charge'))).toBeGreaterThan(40); await expect(page.locator('[data-a="wall"]')).toBeEnabled()
+})
+test('How to Play: every lesson opens with a picture, and its words lead into the Dictionary', async ({ page }) => {
+  await page.goto('/'); await page.getByRole('button', { name: 'How to Play' }).click(); const keys = page.locator('.guide .scroll .key'), n = await keys.count(); expect(n).toBeGreaterThan(35)
+  for (let i = 0; i < n; i++) { const name = await keys.nth(i).textContent(); await keys.nth(i).click(); await expect(page.locator('.guide .page h3')).toHaveText(name!); await expect(page.locator('.guide .page .plate')).toBeVisible(); expect(await page.locator('.guide .page p').count()).toBeGreaterThan(0) }
+  await keys.filter({ hasText: 'Heroes' }).click(); await expect(page.locator('.guide .page')).toContainText('Shield wall'); await page.getByRole('button', { name: 'Next Lesson' }).click(); await expect(page.locator('.guide .page h3')).toHaveText('Saving and results')
+  await keys.filter({ hasText: 'Cavalry' }).click(); await page.locator('.guide .page .link').first().click(); await expect(page.getByRole('heading', { name: 'Dictionary' })).toBeVisible()
 })

@@ -9,7 +9,8 @@ import { N, cell, rectDist } from '../../src/game/path.ts'
 import { Input } from '../../src/game/input.ts'
 import { skyAt } from '../../src/game/weather.ts'
 import { KINGDOMS } from '../../src/game/rivals.ts'
-import { BUILDS, DIFF, MAPS, UNITS } from '../../src/game/data.ts'
+import { GUIDE } from '../../src/game/guide.ts'
+import { BUILDS, CARDS, DIFF, MAPS, POWERS, TECHS, UNITS } from '../../src/game/data.ts'
 const JOBS = 8, only = process.argv[2] === undefined ? -1 : Number(process.argv[2]); let turn = 0
 if (only < 0) {
   const t = Date.now(), one = (i: number) => new Promise<number>(done => { let out = ''; const p = spawn(process.execPath, [fileURLToPath(import.meta.url), String(i)]); p.stdout.on('data', d => out += d); p.stderr.on('data', d => out += d); p.on('close', c => { process.stdout.write(out); done(c ?? 1) }) }), codes: number[] = []; let next = 0; const lane = async () => { while (next < JOBS) codes.push(await one(next++)) }; await Promise.all([lane(), lane()])
@@ -22,6 +23,12 @@ const both = (n = 'arno') => { const W: any = new World(map(n), { mode: 'Conques
 const run = (W: any, s: number, f?: () => boolean) => { for (let i = 0; i < s * 20; i++) { if (W.s.council) W.choose(W.s.council[0]); W.step(); W.ev.length = 0; if (f?.()) return true } return !f }
 let bad = 0; const ok = (n: string, c: unknown, x: unknown = '') => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', n, x) }
 const spot = (W: any, t: string, x: number, y: number) => { for (let r = 0; r < 70; r += 2) for (let a = 0; a < 24; a++) { const p = W.place(t, x + Math.cos(a / 3.82) * r, y + Math.sin(a / 3.82) * r, 0, 0); if (p.ok) return p } throw new Error('no room for ' + t) }
+part(() => { // How to Play names every single thing
+  const has = new Set(GUIDE.flatMap(l => l.list ?? [])), all = [...Object.keys(UNITS), ...Object.keys(BUILDS), ...Object.keys(TECHS).map(k => 't:' + k), ...Object.keys(CARDS).map(k => 'c:' + k), ...Object.keys(POWERS).map(k => 'x:' + k), ...Object.keys(KINGDOMS).map(k => 'k:' + k)], gone = all.filter(k => !has.has(k))
+  ok(`the guide names all ${all.length} things ${gone}`, !gone.length); const text = (f: string) => readFileSync(new URL('../../src/' + f, import.meta.url), 'utf8')
+  const flips = [...text('menu.ts').match(/private extras\(\).*/)![0].matchAll(/\['(\w+)', '([^']+)', '/g)], told = GUIDE.filter(l => l.flip); ok(`every extra rule has its lesson (${flips.length})`, flips.length >= 9 && flips.length === told.length && flips.every(([, k, n]) => told.some(l => l.flip === k && l.name === n)))
+  const keys = GUIDE.filter(l => /keys/i.test(l.name)).flatMap(l => l.lines.map(q => q.join(' '))).join(' '), used = new Set([...text('game/ui.ts').matchAll(/key: '([A-Z])'/g)].map(m => m[1])); ok(`every key is in the guide ${[...used].filter(k => !new RegExp(`\\b${k}\\b`).test(keys))}`, used.size > 12 && [...used].every(k => new RegExp(`\\b${k}\\b`).test(keys)))
+})
 part(() => { const W = make(), vs = W.s.units.filter((u: any) => u.t === 'villager'), tc = W.tc(0)
   for (const [t, r] of [['goldmine', 'gold'], ['quarry', 'stone']]) {
     const n = W.nearestNode(tc.x, tc.y, r, 90, 0), b = W.addBuilding(t, n.x, n.y, 0, 0, 1); b.node = n.id; n.busy = b.id; const u = vs.pop(), was = W.s.teams[0].res[r]; W.order([u.id], { k: 'gather', id: b.id }); let hid = false, load = false

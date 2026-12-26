@@ -170,3 +170,6 @@ A switch, off by default. The sky follows from the battle's number and its clock
 
 ### Heroes (December 25, 2026)
 A switch, off by default. Each side starts with one named general (`GENERALS` in `rivals.ts`); in Survival only the player. He costs nothing, takes no room and cannot be trained. Charge: soldiers within 16 m run 25% faster and hit 20% harder for 10 seconds. Shield wall: they take 35% less damage for 10 seconds. Each can be used once a minute. He grows with kills like other soldiers, and 150 seconds after falling he is back at the hall with what he learned. His death never ends a battle. First numbers, tunable (`HERO` in `sim.ts`).
+
+### How to Play covers every single thing (December 25, 2026)
+Owner's wish. `game/src/game/guide.ts` holds the lessons. Lists of people, buildings, machines, upgrades, decrees, powers and kingdoms come from the game's data; every name leads to its Dictionary page. Every new extra rule must get a lesson with its `flip`, and every new key a line. The rule check "names every single thing" fails otherwise.
