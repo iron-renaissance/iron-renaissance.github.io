@@ -137,3 +137,7 @@ $BL -b --factory-startup -P pack.py           # Writes game/public/art
 - **Bug fixed:** an extra rule that was switched on turned into an empty box as soon as the mouse left it.
 - Browser tests now run on the finished website copy, so work can go on meanwhile: build, serve the repository folder, `GAME_URL=http://127.0.0.1:5411 npx playwright test --project=laptop`.
 - **How to Play** is a full guide now (40 lessons). Check: `ONLY='names every single' node tests/sim/rules.ts 0`. What's New was out of date and has been written again.
+
+#### December 25: playing with a friend, first part (not in the menu yet)
+- `node tests/sim/duel.ts 7 arno cut` plays two players over the relay without a screen. Other ways: `plain`, `web` (live lines blocked), `cheat`, `split`. All pass; up to 9,600 steps compared, same to the last soldier.
+- Relay on this computer: `node server/local.ts 5420`. On the server: `server/worker.ts` with `server/wrangler.toml` (not put online, not tried there yet).

@@ -173,3 +173,6 @@ A switch, off by default. Each side starts with one named general (`GENERALS` in
 
 ### How to Play covers every single thing (December 25, 2026)
 Owner's wish. `game/src/game/guide.ts` holds the lessons. Lists of people, buildings, machines, upgrades, decrees, powers and kingdoms come from the game's data; every name leads to its Dictionary page. Every new extra rule must get a lesson with its `flip`, and every new key a line. The rule check "names every single thing" fails otherwise.
+
+### Playing with a friend (December 25, 2026)
+Owner's wish: it must work when Wi-Fi blocks it. Both computers run the same battle and send only orders (`duel.ts`), through a small relay (`game/server/`), never directly to each other. The line (`link.ts`) is a WebSocket; where that does not get through, ordinary web requests do the same job. If a network blocks the relay's address itself, the game does not try to hide or get around that. The relay stores nothing and needs no names: a room code of six letters and a random key. Every order is checked: only your own people, only allowed orders. Every five seconds both sides compare a fingerprint of the battle. Known limit: each computer knows the whole battle, so somebody who changes the program could look through the fog.

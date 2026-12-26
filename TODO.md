@@ -49,7 +49,7 @@ Signs: `[x]` done and checked, `[~]` started, `[ ]` not started.
 - [ ] D5. Story missions 3 to 8 and the Iron Ox (set aside, later)
 - [ ] D6. Daily challenge
 - [ ] D7. Medals
-- [ ] D8. Playing with friends, last. Needs the owner to choose: same Wi-Fi, or from different houses
+- [~] D8. Playing with a friend, from anywhere (owner's wish, December 25). Done: relay server (`game/server/`), line with a fallback to plain web requests, shared battle clock, two-player rules, headless tests. Left: Friend page with a room code, the second player's own view (panels, map, colours, messages, win and lose), browser test with two windows, putting the relay online (needs the owner's free account)
 
 ## E. Small extras
 - [x] E1. Retreat horn (T): button seen, 3 rule checks
