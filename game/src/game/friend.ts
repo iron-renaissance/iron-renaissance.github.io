@@ -5,9 +5,8 @@ import { BUILDS, MAPS, SUPPLY, TECHS, TIER_COST, UNITS } from './data.ts'
 import { KINGDOMS } from './rivals.ts'
 import { PURSE, type Setup, type World } from './sim.ts'
 
-/** The relay on the internet. For trying things out on this computer: /?relay=http://127.0.0.1:5420 */
-/** The server's address. Empty: no Friend button in the game. The owner decides when it may be public. */
-const HOME = '', asked = new URLSearchParams(location.search).get('relay') ?? ''
+/** The relay on the internet. Empty: no Friend button in the game. For trying things out on this computer: /?relay=http://127.0.0.1:5420 */
+const HOME = 'https://iron-renaissance-relay.iron-renaissance.workers.dev', asked = new URLSearchParams(location.search).get('relay') ?? ''
 export const RELAY = /^http:\/\/127\.0\.0\.1:\d+$/.test(asked) ? asked : HOME
 export const CODE = /^[A-HJKMNP-Z2-9]{6}$/
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', random = (n: number, from: string) => [...crypto.getRandomValues(new Uint8Array(n))].map(b => from[b % from.length]).join('')

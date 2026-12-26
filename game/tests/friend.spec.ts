@@ -28,6 +28,6 @@ for (const live of [true, false]) test(`two friends meet with a code and fight t
     if (!live) expect(await run(b, `return b.friend.link.way`)).toBe('web'); await a.screenshot({ path: info.outputPath('host.png') }); await b.screenshot({ path: info.outputPath('guest.png') })
     // no pause, no admin; leaving gives the other the win
     await a.keyboard.press('Escape'); await expect(a.getByRole('button', { name: 'Admin' })).toHaveCount(0); const t = await run<number>(a, `return S.time`); await expect.poll(() => run<number>(a, `return S.time`)).toBeGreaterThan(t + .5)
-    await a.getByRole('button', { name: 'Leave the battle' }).click(); await expect(b.getByRole('heading', { name: 'Victory' })).toBeVisible({ timeout: 15_000 }); await expect(b.getByText('Your friend has left the battle.')).toBeVisible(); await b.screenshot({ path: info.outputPath('left.png') }); expect(errors).toEqual([])
+    await a.getByRole('button', { name: 'Leave the battle' }).click(); await expect(b.getByRole('heading', { name: 'Victory' })).toBeVisible({ timeout: 15_000 }); await expect(b.getByText('Your friend has left the battle.')).toBeVisible(); await expect(b.locator('.word')).toHaveCount(0); await b.screenshot({ path: info.outputPath('left.png') }); expect(errors).toEqual([])
   } finally { R.stop() }
 })

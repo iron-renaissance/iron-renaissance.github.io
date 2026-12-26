@@ -228,7 +228,7 @@ export class Hud {
   /** At the end of a duel the winner's banner hangs over the results, and the rival King has the last word. */
   private ending(html: string) {
     const S = this.h.world.s, q = S.setup, won = !!S.over?.win; if (q.mode === 'Survival' || q.tutorial) return html; const id = kingdomId(won ? q.me : q.rival, won ? 0 : 1), say = this.ruler(1).say[won ? 'lose' : 'win'], words = say.includes(this.voice.words) ? this.voice.words : say[0]
-    this.$.rival.hidden = true; return `<img class="ensign" src="art/kings/${id}-banner.webp" alt="">${prefs.talk ? html.replace('<div class="stats">', `<div class="word">${this.face(1)}<div><strong>${this.ruler(1).king}</strong><p>${words}</p></div></div><div class="stats">`) : html}`
+    this.$.rival.hidden = true; return `<img class="ensign" src="art/kings/${id}-banner.webp" alt="">${prefs.talk && !q.friend ? html.replace('<div class="stats">', `<div class="word">${this.face(1)}<div><strong>${this.ruler(1).king}</strong><p>${words}</p></div></div><div class="stats">`) : html}`
   }
   dialog(kind: string, html: string) { if (kind === 'over' && !this.tale) html = this.ending(html); this.modal = kind; this.$.modal.innerHTML = `<div class="veil"><section class="box" role="dialog" aria-modal="true">${html}</section></div>`; this.$.modal.querySelector<HTMLElement>('button')?.focus() }
   close() { this.modal = ''; this.$.modal.innerHTML = '' }

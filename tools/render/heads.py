@@ -1,5 +1,5 @@
 import sys, os
-sys.path.insert(0, "~/Desktop/Iron Renaissance/art/blender/scripts"); sys.dont_write_bytecode = True
+sys.path.insert(0, __import__("os").environ["HOME"] + "/Desktop/Iron Renaissance/art/blender/scripts"); sys.dont_write_bytecode = True
 from sprites import *
 L = {**UNITS, **BOSSES}; cw = .56; ppm = 420
 for name, keys in [q.split('=') for q in os.environ['ROWS'].split(';')]:

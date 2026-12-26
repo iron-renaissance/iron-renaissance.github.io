@@ -18,6 +18,8 @@ export const PURSE = { start: 200, cap: 250, gain: .25, guards: 75, hall: 200 }
 /** How much hurt an animal takes before it falls. */
 export const PREY: Record<string, number> = { sheep: 18, deer: 26, cow: 45 }
 /** Enemies needed within 8 m, and seconds to take him. */
+/** How far everybody stays from the other side's hall during the peace, in metres. */
+export const KEEP = 75
 export const CAPTURE = { foes: 4, time: 9 }
 /** Seconds without a hall before someone gives the King away, and how often after that. */
 export const BETRAY = { after: 180, every: 45 }
@@ -214,6 +216,7 @@ export class World {
 
   /** Snap and validate a placement. */
   place(t: string, x: number, y: number, rot: number, team: number): { x: number; y: number; rot?: number; ok: boolean; why: string; node?: number; swap: number[] } {
+    { const w = this.ward(team); if (w && Math.hypot(x - w.x, y - w.y) < KEEP) return { x, y, ok: false, why: 'Too near the other town while there is peace', swap: [] } }
     const d = BUILDS[t], G = this.grid, swap: number[] = []; let node: number | undefined
     if (d.needs) { let best: Node | null = null, bd = 9; for (const n of this.s.nodes) if (n.k === d.needs) { const q = Math.hypot(n.x - x, n.y - y); if (q < bd) { bd = q; best = n } } if (!best) return { x: Math.round(x), y: Math.round(y), ok: false, why: `Place on a ${d.needs} deposit`, swap }; x = best.x; y = best.y; node = best.id; if (best.busy) return { x, y, ok: false, why: 'Deposit already in use', swap } }
     const [w, h] = sizeOf(t, rot, 1)
@@ -288,6 +291,10 @@ export class World {
   }
   give(u: Unit, o: Order, queue = false) {
     if (u.bound !== undefined || u.still) return
+    if (this.peace && o.k !== 'attack') {
+      if (o.x !== undefined && o.y !== undefined) { const [x, y] = this.outside(u.team, o.x, o.y); if (x !== o.x || y !== o.y) { const G = this.water(u), [a, b] = UNITS[u.t].fly || G.openAt(x, y, u.team) ? [x, y] : G.near(x, y, u.team, 45); o = { ...o, x: a, y: b } } if (o.x2 !== undefined && o.y2 !== undefined) { const [c, d] = this.outside(u.team, o.x2, o.y2); o = { ...o, x2: c, y2: d } } }
+      else if (o.k === 'gather') { const n = this.s.nodes.find(q => q.id === o.id); if (n) { const [x, y] = this.outside(u.team, n.x, n.y); if (x !== n.x || y !== n.y) { const [a, b] = this.grid.near(x, y, u.team, 45); o = { k: 'move', x: a, y: b } } } }
+    }
     if (u.tun !== undefined) { u.q = queue ? [...u.q, o] : [o]; return }  // underground: he does it when he comes out
     if (queue && u.o) { u.q.push(o); return } if (u.in && !this.alight(u)) { if (this.human(u.team)) this.ev.push({ to: u.team, k: 'msg', s: 'Too far from the shore', team: 0 }); return }
     if (o.k !== 'build' && o.k !== 'gather') u.job = undefined
@@ -362,7 +369,7 @@ export class World {
   /** Move a group into a formation facing the direction of travel. */
   moveGroup(ids: number[], x: number, y: number, k: 'move' | 'amove' | 'guard', form: string, queue = false, team = 0, face?: number) {
     const us = ids.map(i => this.uid.get(i)).filter((u): u is Unit => !!u && u.team === team); if (!us.length) return
-    const cx = us.reduce((a, u) => a + u.x, 0) / us.length, cy = us.reduce((a, u) => a + u.y, 0) / us.length, f = face ?? Math.atan2(y - cy, x - cx), g = this.gid++
+    [x, y] = this.outside(team, x, y, 10); const cx = us.reduce((a, u) => a + u.x, 0) / us.length, cy = us.reduce((a, u) => a + u.y, 0) / us.length, f = face ?? Math.atan2(y - cy, x - cx), g = this.gid++
     const front = (u: Unit) => ({ cavalry: 0, pike: 1, infantry: 1, royal: 3, worker: 5, ranged: 3, support: 4, siege: 6, transport: 7 })[UNITS[u.t].cls]; us.sort((a, b) => front(a) - front(b)); const sl = slots(us.map(u => room(u.t)), form), got: [number, number][] = []
     us.forEach((u, i) => { const [a, b] = sl[i], c = Math.cos(f), s = Math.sin(f); let px = x + a * c - b * s, py = y + a * s + b * c; const G = this.water(u); if (!UNITS[u.t].fly && !G.openAt(px, py, team)) [px, py] = UNITS[u.t].naval ? this.berth(u.t, px, py, team, got, ids) : G.near(px, py, team, 45); got.push([px, py]); this.give(u, k === 'guard' ? { k, x: px, y: py, x2: x, y2: y } : { k, x: px, y: py, g }, queue) })
   }
@@ -427,7 +434,7 @@ export class World {
 
   // ------------------------------------------------------------ main step
   step() {
-    const S = this.s; if (S.over || S.council) return; if (S.tick % 10 === 0) this.gears(); if (S.tick % 200 === 0) (S.log ??= []).push([this.might(0), this.might(1)]); const calm = this.peace; S.tick++; S.time += DT; if (calm && !this.peace) this.ev.push({ k: 'truce', s: 'The peace is over. Now both sides can attack' }); this.budget = 7; if (S.tick % 40 === 0) this.shared.clear()
+    const S = this.s; if (S.over || S.council) return; if (S.tick % 10 === 0) this.gears(); if (S.tick % 200 === 0) (S.log ??= []).push([this.might(0), this.might(1)]); const calm = this.peace; this.wards = calm ? [this.ward(0), this.ward(1)] : []; S.tick++; S.time += DT; if (calm && !this.peace) this.ev.push({ k: 'truce', s: 'The peace is over. Now both sides can attack' }); this.budget = 7; if (S.tick % 40 === 0) this.shared.clear()
     for (const h of this.full) h.length = 0; this.full.length = 0  // only the squares somebody stood in: emptying all 16,384 took most of the step
     for (const u of S.units) if (!u.in) { const h = this.hash[Math.min(HN - 1, Math.max(0, (u.y + HALF) >> 2)) * HN + Math.min(HN - 1, Math.max(0, (u.x + HALF) >> 2))]; if (!h.length) this.full.push(h); h.push(u) }
     if (S.tick % 20 === 1) { this.workers.clear(); for (const u of S.units) if (u.job) this.workers.set(u.job.id, (this.workers.get(u.job.id) ?? 0) + 1) }
@@ -541,7 +548,13 @@ export class World {
     if (Math.hypot(u.x - ox, u.y - oy) < sp * .3) { u.st += DT; if (u.st > 1.3) { u.st = 0; u.rp = 0; u.path = null; u.wt++; if (last && d < 3.5) { u.path = [u.x, u.y]; u.pi = 2; return true } } } else u.st = Math.max(0, u.st - DT)
     return false
   }
-  private shift(u: Unit, vx: number, vy: number) { if (UNITS[u.t].fly) { u.x += vx; u.y += vy; return } const T = u.team, W = this.water(u), wade = u.ford || u.swim, G = wade ? { openAt: (x: number, y: number, t: number) => W.openAt(x, y, t) || W.wet[cell(x, y)] === 1, near: (x: number, y: number, t: number) => W.near(x, y, t) } : W; if (G.openAt(u.x + vx, u.y + vy, T)) { u.x += vx; u.y += vy } else if (G.openAt(u.x + vx, u.y, T)) u.x += vx; else if (Math.abs(vy) > Math.abs(vx) * .35 && G.openAt(u.x, u.y + vy, T)) u.y += vy; else { const l = Math.hypot(vx, vy); for (const k of [1, -1]) { const a = u.x - vy * k + vx * .1, b = u.y + vx * k + vy * .1, f = 9 * k; if (l > 0 && G.openAt(a, b, T) && G.openAt(u.x - vy * f + vx * 9, u.y + vx * f + vy * 9, T)) { u.x = a; u.y = b; return } } if (G.openAt(u.x, u.y + vy, T)) u.y += vy; else if (!G.openAt(u.x, u.y, T)) [u.x, u.y] = G.near(u.x, u.y, T) } }
+  private shift(u: Unit, vx: number, vy: number) {
+    const w = this.wards[u.team]; if (!w) { this.budge(u, vx, vy); return } // during the peace: along the edge of the other town, never further in
+    const ox = u.x, oy = u.y, x = ox - w.x, y = oy - w.y, d = Math.hypot(x, y) || 1, v = (vx * x + vy * y) / d; if (v < 0 && d + v < KEEP) { vx -= v * x / d; vy -= v * y / d }
+    this.budge(u, vx, vy); const e = Math.hypot(u.x - w.x, u.y - w.y); if (e < KEEP && e < d) { u.x = ox; u.y = oy }
+  }
+  private budge(u: Unit, vx: number, vy: number) {
+    if (UNITS[u.t].fly) { u.x += vx; u.y += vy; return } const T = u.team, W = this.water(u), wade = u.ford || u.swim, G = wade ? { openAt: (x: number, y: number, t: number) => W.openAt(x, y, t) || W.wet[cell(x, y)] === 1, near: (x: number, y: number, t: number) => W.near(x, y, t) } : W; if (G.openAt(u.x + vx, u.y + vy, T)) { u.x += vx; u.y += vy } else if (G.openAt(u.x + vx, u.y, T)) u.x += vx; else if (Math.abs(vy) > Math.abs(vx) * .35 && G.openAt(u.x, u.y + vy, T)) u.y += vy; else { const l = Math.hypot(vx, vy); for (const k of [1, -1]) { const a = u.x - vy * k + vx * .1, b = u.y + vx * k + vy * .1, f = 9 * k; if (l > 0 && G.openAt(a, b, T) && G.openAt(u.x - vy * f + vx * 9, u.y + vx * f + vy * 9, T)) { u.x = a; u.y = b; return } } if (G.openAt(u.x, u.y + vy, T)) u.y += vy; else if (!G.openAt(u.x, u.y, T)) [u.x, u.y] = G.near(u.x, u.y, T) } }
   /** The last word on ships and engines: after everything has moved, any two hulls that touch are parted. The one under way gives way more. */
   private hulls() {
     const big = this.s.units.filter(u => !u.in && u.hp > 0 && HULL[u.t]), fleet = big.filter(u => UNITS[u.t].naval), piers = this.s.blds.filter(b => b.t === 'dock' && !b.ruin)
@@ -596,6 +609,15 @@ export class World {
   private next(u: Unit) { const n = u.q.shift(); const job = u.job; u.o = null; this.reset(u); u.gx = u.x; u.gy = u.y; if (n) { u.o = n; if (n.x !== undefined) { u.gx = n.x; u.gy = n.y! } } else if (job && u.t === 'villager') u.o = { k: 'gather', id: job.id } }
   /** Seconds of peace left. While both sides prepare, nobody can hurt or capture anybody. In Survival it is simply the time before the first wave. */
   get peace() { const q = this.s.setup; return q.prep && q.mode !== 'Survival' && q.mode !== 'Story' ? Math.max(0, q.prep * 60 - this.s.time) : 0 }
+  /** The town this side may not come near yet: the other side's hall, while there is peace. */
+  private ward(team: number) { return this.peace && (team === 0 || team === 1) ? this.tc(1 - team) : undefined }
+  private wards: (Building | undefined)[] = []; private hushed = -9
+  /** Pulls a point that lies too close to the other town back to the edge, on the side it is approached from. */
+  private outside(team: number, x: number, y: number, more = 0): [number, number] {
+    const w = this.ward(team); if (!w) return [x, y]; const R = KEEP + more, d = Math.hypot(x - w.x, y - w.y); if (d >= R) return [x, y]
+    if (this.human(team) && Math.abs(this.s.time - this.hushed) > 2) { this.hushed = this.s.time; this.ev.push({ to: team, k: 'msg', s: 'Peace: nobody may go near the other town until the horn', team }) }
+    const o = this.tc(team), ax = d > 8 || !o ? x - w.x : o.x - w.x, ay = d > 8 || !o ? y - w.y : o.y - w.y, l = Math.hypot(ax, ay) || 1; return [w.x + ax / l * R, w.y + ay / l * R]
+  }
   private valid(id: number, team: number) { if (this.peace) return false; const t = this.uid.get(id); if (t) return t.hp > 0 && t.team !== team && this.spots(team, t); const b = this.bid.get(id); return !!b && b.team !== team && !b.ruin }
   private acquire(u: Unit, blds: boolean) {
     const d = UNITS[u.t]; if (u.t === 'villager') return; let best = 0, bs = 1e9; const R = u.hold ? this.range(u.t, u.team) + 1 : Math.max(d.sight * .8 * this.air.sight, this.range(u.t, u.team) + 2)

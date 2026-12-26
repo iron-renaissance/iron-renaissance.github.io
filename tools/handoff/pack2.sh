@@ -1,1 +1,1 @@
-RAW=/private/tmp/claude-501/s/039755393271/scratchpad/raws nice -n 5 /Applications/Blender.app/Contents/Resources/5.3/python/bin/python3.13 "~/Desktop/Iron Renaissance/art/blender/scripts/pack.py" -- "$@" 2>&1 | grep -E "ATLAS|SOIL|Error|line |EMPTY"
+RAW=/private/tmp/claude-501/s/039755393271/scratchpad/raws nice -n 5 /Applications/Blender.app/Contents/Resources/5.3/python/bin/python3.13 "$HOME/Desktop/Iron Renaissance/art/blender/scripts/pack.py" -- "$@" 2>&1 | grep -E "ATLAS|SOIL|Error|line |EMPTY"

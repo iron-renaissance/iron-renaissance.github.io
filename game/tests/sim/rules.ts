@@ -1,6 +1,6 @@
 /** Focused rule checks. Run: node tests/sim/rules.ts     The groups share nothing, so they are dealt into eight hands and two run at a time.
  *  One hand alone: node tests/sim/rules.ts 3     Only the groups with a word in them: ONLY=slip node tests/sim/rules.ts 0 */
-import { uvToXY } from '../../src/game/sim.ts'
+import { uvToXY, KEEP } from '../../src/game/sim.ts'
 import { existsSync, readFileSync } from 'node:fs'
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
@@ -28,6 +28,12 @@ part(() => { // peace while both sides prepare
   { const { W, k, mine, his, hp } = at(1), was = hp(); W.ev.length = 0; W.order(mine.map((u: any) => u.id), { k: 'attack', id: his[0].id }); ok('during the peace an attack is refused, and the player hears why', W.ev.some((e: any) => e.k === 'msg' && /Peace for 1:00/.test(e.s)) && !mine[0].o); W.hurt(his[0], 50, mine[0].id, 'shot', 0); W.hurtB(W.tc(0), 500, 1); let horn = 0; for (let i = 0; i < 20 * 58; i++) { W.step(); horn += W.ev.filter((e: any) => e.k === 'truce').length; W.ev.length = 0 }
     ok('for the whole peace nobody is hurt, not even side by side', hp() >= was - 1e-6, `${was.toFixed(0)} and ${hp().toFixed(0)}`); ok('nobody captures the King', !(W.s.teams[0].grip > 0) && k.hp > 0 && !horn); for (let i = 0; i < 20 * 3; i++) { W.step(); horn += W.ev.filter((e: any) => e.k === 'truce').length; W.ev.length = 0 } ok('then a horn sounds, once', horn === 1, horn); const foe = W.addUnit('swordsman', 1, mine[0].x + 3, mine[0].y); W.look(0); W.order(mine.map((u: any) => u.id), { k: 'attack', id: foe.id }); const full = foe.hp; for (let i = 0; i < 20 * 6; i++) W.step(); ok('and now the same order is a real attack', foe.hp < full - 20, `${full} and ${foe.hp.toFixed(0)}`) }
   { const { W, hp } = at(0), was = hp(); for (let i = 0; i < 200; i++) W.step(); ok('without preparation time they fight at once', hp() < was - 20 && !W.peace) }
+  for (const id of ['arno', 'coast', 'lakes']) { // both armies are sent into the other town, and a glider too
+    const W: any = new World(map(id), { mode: 'Conquest', map: id, difficulty: 'Normal', supply: 'Standard', seed: 7, prep: 2 }), T = [W.tc(0), W.tc(1)], [dx, dy] = [T[1].x - T[0].x, T[1].y - T[0].y], L = Math.hypot(dx, dy), men = [0, 1].map(t => { const s = t ? -1 : 1, o = T[1 - t]; return [...Array(12)].map((_, i) => { const u = W.addUnit(i === 11 ? 'ornithopter' : 'knight', t, 0, 0), [x, y] = W.grid.near(o.x - dx / L * s * 105 + i * 1.5, o.y - dy / L * s * 105, t, 45); u.x = x; u.y = y; return u }) }), near = () => Math.min(...men.map((l, t) => Math.min(...l.filter(u => W.uid.has(u.id)).map(u => Math.hypot(u.x - T[1 - t].x, u.y - T[1 - t].y)))))
+    W.ev.length = 0; for (const t of [0, 1]) { W.moveGroup(men[t].slice(0, 6).map(u => u.id), T[1 - t].x, T[1 - t].y, 'amove', 'Box', false, t); W.order(men[t].slice(6).map(u => u.id), { k: 'move', x: T[1 - t].x, y: T[1 - t].y }, false, t) }
+    ok(`${id}: the player hears why his army stops`, W.ev.filter((e: any) => e.k === 'msg' && /near the other town/.test(e.s)).length === 1); let low = 1e9; for (let i = 0; i < 20 * 119; i++) { W.step(); low = Math.min(low, near()) } ok(`${id}: until the horn nobody comes near the other town`, low > KEEP - 3, low.toFixed(1)); ok(`${id}: they wait at the edge and do not run on the spot`, men.flat().filter(u => W.uid.has(u.id) && u.an === 'walk').length < 6, men.flat().filter(u => u.an === 'walk').length)
+    ok(`${id}: and nobody builds there`, !W.place('tower', T[1].x - 30, T[1].y, 0, 0).ok && /peace/.test(W.place('tower', T[1].x - 30, T[1].y, 0, 0).why)); for (let i = 0; i < 40; i++) W.step(); W.moveGroup(men[0].slice(0, 6).map(u => u.id), T[1].x, T[1].y, 'move', 'Box'); for (let i = 0; i < 20 * 14; i++) W.step(); ok(`${id}: after the horn the way is free`, men[0].slice(0, 6).some(u => Math.hypot(u.x - T[1].x, u.y - T[1].y) < KEEP - 15) || men[0].slice(0, 6).some(u => !W.uid.has(u.id)))
+  }
   { const { W } = at(5, { mode: 'Survival' }); ok('Survival knows no peace, only the time before the first wave', !W.peace) }
 })
 part(() => { // How to Play names every single thing

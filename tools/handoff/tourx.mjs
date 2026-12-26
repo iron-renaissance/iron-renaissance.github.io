@@ -1,4 +1,4 @@
-import { createRequire } from 'module'; const { chromium } = createRequire('~/Desktop/Iron Renaissance/game/')('@playwright/test')
+import { createRequire } from 'module'; const { chromium } = createRequire(process.env.HOME+'/Desktop/Iron Renaissance/game/')('@playwright/test')
 const [w,h,T]=[+(process.argv[2]||1366),+(process.argv[3]||768),process.argv[4]||'t']; const B = await chromium.launch({ channel:'chrome' }), p = await B.newPage({ viewport:{width:w,height:h} }); p.setDefaultTimeout(9000); p.on('pageerror',e=>console.log('ERR',e.message)); p.on('console',m=>m.type()==='error'&&console.log('CON',m.text()))
 const S=async(n,ms=450)=>{await p.waitForTimeout(ms);await p.screenshot({path:`shots/${T}_${n}.png`})}, tr=async(n,f)=>{try{await f()}catch(e){console.log('MISS',n,e.message.split('\n')[0])}}
 await p.goto('http://localhost:'+process.env.PORT+'/'); await S('home',900); await p.getByRole('button',{name:'New Game'}).click(); await S('new',700)

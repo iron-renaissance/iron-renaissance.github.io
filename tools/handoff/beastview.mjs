@@ -1,4 +1,4 @@
-import { createRequire } from 'module'; const { chromium } = createRequire('~/Desktop/Iron Renaissance/game/')('@playwright/test')
+import { createRequire } from 'module'; const { chromium } = createRequire(process.env.HOME+'/Desktop/Iron Renaissance/game/')('@playwright/test')
 const B = await chromium.launch({ channel:'chrome' }), p = await B.newPage({ viewport:{width:1366,height:768} }); p.setDefaultTimeout(15000); p.on('pageerror',e=>console.log('ERR',e.message)); p.on('console',m=>m.type()==='error'&&console.log('CON',m.text()))
 await p.goto('http://localhost:'+process.env.PORT+'/'); await p.getByRole('button',{name:'New Game'}).click(); await p.getByRole('button',{name:/Begin Battle/}).click(); await p.waitForFunction(()=>window.ir?.battle?.world?.s.time>4.6,null,{timeout:50000})
 const at=(k,z)=>p.evaluate(([k,z])=>{const b=ir.battle,t=b.world.tc(0),m=b.world.s.nodes.filter(n=>n.v===k).sort((a,c)=>Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(c.x-t.x,c.y-t.y))[0];b.world.seen.fill(1);b.r.cam.z=z;b.world.addUnit('archer',0,m.x+9,m.y+4);b.r.look(m.x,m.y)},[k,z])

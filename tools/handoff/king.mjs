@@ -1,4 +1,4 @@
-import { createRequire } from 'module'; const { chromium } = createRequire('~/Desktop/Iron Renaissance/game/')('@playwright/test')
+import { createRequire } from 'module'; const { chromium } = createRequire(process.env.HOME+'/Desktop/Iron Renaissance/game/')('@playwright/test')
 const B = await chromium.launch({ channel:'chrome' }), p = await B.newPage({ viewport:{width:1366,height:768} }); p.on('pageerror',e=>console.log('ERR',e.message)); p.on('console',m=>m.type()==='error'&&console.log('CON',m.text()))
 p.setDefaultTimeout(12000); await p.goto('http://localhost:'+(process.env.PORT||5173)+'/'); await p.waitForTimeout(700); await p.getByRole('button',{name:'New Game'}).click(); await p.locator(`[data-v='"thorgar"']`).click(); await p.waitForTimeout(1500); await p.screenshot({path:'shots/k1.png'})
 await p.locator(`[data-set="band"][data-v="22"]`).click(); await p.getByRole('button',{name:/Begin Battle/}).click(); await p.waitForFunction(()=>window.ir?.battle?.world?.s.time>.2,null,{timeout:50000}); await p.waitForSelector('#q-rival:not([hidden])',{timeout:15000}); await p.waitForTimeout(500)

@@ -21,6 +21,13 @@ Signs: `[x]` done and checked, `[~]` started, `[ ]` not started.
 
 **Order after A (December 25):** B6 weather and night, B7 heroes, B3 own machines, C3 spies, D6 and D7 daily challenge and medals. A4 boats and machines are drawn in between.
 
+## Phases (owner's plan, December 25)
+- [~] Phase 1. The computer uses everything in the game and plays smart; five real levels and a sixth, "Fits you" (takes C5 with it)
+- [ ] Phase 2. Survival as an endless journey: a chain of lands, 2 to 6 waves in each, then everybody must pack up and move on (takes E4 with it)
+- [ ] Phase 3. Bosses from three parts (leader, army, trick), later as allies
+- [ ] Phase 4. Your own machine (B3): a rare reward from boss parts, only in Survival, not a switch
+- [ ] Phase 5. Spies (C3), daily challenge (D6), medals (D7)
+
 ## B. New rules (each one a switch, off by default)
 - [~] B1. Kingdom powers: switch and six powers work. Battles with sides swapped (`tests/sim/powers.ts`) set each power to 3.4% to 5.4% more soldiers in the field. Left: faster building and training (Solmere, Norhald) cannot be measured there and are a guess
 - [x] B2. Mill power (switch): seen in the game, 7 rule checks
@@ -49,8 +56,8 @@ Signs: `[x]` done and checked, `[~]` started, `[ ]` not started.
 - [ ] D5. Story missions 3 to 8 and the Iron Ox (set aside, later)
 - [ ] D6. Daily challenge
 - [ ] D7. Medals
-- [~] D8. Playing with a friend, from anywhere (owner's wish, December 25). Done: relay server online, line with a fallback to plain web requests, shared battle clock, Friend page with a room code, second player's own view, guide lesson, tests with two browsers. Left: the owner says whether the server's address (it holds his nickname) may be public, then upload and one battle between two real computers
-- [x] D9. Peace during the preparation time: nobody can attack (owner's wish, December 25)
+- [~] D8. Playing with a friend, from anywhere (owner's wish, December 25). Done: relay server online, line with a fallback to plain web requests, shared battle clock, Friend page with a room code, second player's own view, guide lesson, tests with two browsers. The server's address is iron-renaissance-relay.iron-renaissance.workers.dev. Left: one battle between two real computers
+- [x] D9. Peace during the preparation time: nobody can attack or go near the other town (owner's wish, December 25)
 - [x] D10. New Game in five sections (owner's wish, December 25)
 
 ## E. Small extras
