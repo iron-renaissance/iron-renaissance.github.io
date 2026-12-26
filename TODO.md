@@ -9,8 +9,8 @@ Signs: `[x]` done and checked, `[~]` started, `[ ]` not started.
 - [x] A1. River crossings look like real shallow water: ragged sandbanks, stones on the bed, drifting light. Seen in the game on Twin Isles, Four Rivers and Winding River
 - [x] A2. 15 new maps drawn. The last 13 were each loaded and looked at in the game at laptop size (own town, one telling place), checked for fairness (`tools/maps/check.mjs`) and played for 16 minutes by script on December 25. Not played by hand
 - [x] A3. All 106 browser tests pass (53 at 1366x768, 53 at 1920x1080), December 25, evening
-- [ ] A4. Better boats, wagons and machines (half drawn in commit 3eedb3a; needs review and 2x size). This now includes A5: these 25 are all that is still drawn at half sharpness
-- [~] A5. Sharper people and buildings when zoomed in: measured on December 25, all soldiers (1.9x) and buildings (1.5x to 2x) are already sharp at the closest zoom on a normal screen. Left: boats, wagons, machines (A4) and the broken pieces of wall
+- [x] A4. Boats, wagons and machines: all 25 drawn again at twice the sharpness (galley, airship, trebuchet 1.7 times), one small set each, fetched when the first one appears (`pack.py -- rigs`). The two old sets every battle downloaded are gone (12 MB, or 27 MB with Solmere). The fire ship burns with moving flames
+- [x] A5. Sharper people and buildings when zoomed in: soldiers, buildings, machines, and now the broken pieces of both walls (12 pictures) are all at least 1.5 times as sharp as the layout
 - [x] A6. Blurry rock on hills: cracks and layers on all 21 maps (`tools/maps/rock.mjs`). Six of the 8 older maps looked at in the game on December 25, good; Four Lakes and Long Water only by file
 - [~] A7. Ruins and animals up close: wagon, caravan, chest, tent, well, sheep, cow and the fort towers beside them looked at in the game on December 25, good; the supply crate was blurry and was drawn again. Left: deer, old stone ruins
 - [x] A8. Red versions of hospital, academy, glider tower and ballista tower: seen beside the blue ones in the game

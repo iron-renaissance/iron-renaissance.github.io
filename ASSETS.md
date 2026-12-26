@@ -105,3 +105,8 @@ These files are from the earlier concept. Use for testing only. Replace them as 
 ## Parts of the own machine, December 26, 2026
 - `game/public/art/own.json`, `own0.webp` to `own2.webp`: 3 bodies, 4 weapons and 4 extras, each drawn alone in five directions and stacked by the game. Original models in `art/blender/scripts/own.py`, drawn by `RAW=<folder> sprites.py -- own`, packed by `pack.py -- own`. Fetched only when somebody has a machine.
 - `game/public/art/own/*.webp`: small pictures for the workshop window, made by `art/ui/own.mjs`.
+
+## Boats, wagons, machines and broken walls, December 26, 2026
+- `game/public/art/rigs.json`, `r_<name><n>.webp`: 25 boats, wagons, engines and flying machines in blue; the game dyes the other kingdoms. Original models in `art/blender/scripts/machines.py`, drawn by `RAW=<folder> sprites.py -- rigs` (or `rigs:ram,cog`), packed by `pack.py -- rigs`. They replace `azure*` and `crimson*`.
+- `game/public/art/town_more_0.webp`: the broken pieces of the stone wall and the palisade, drawn by `sprites.py -- wallruins`, packed by `pack.py -- add:town:b_wallruin_*`.
+- `game/public/art/e2_<name><n>.webp` (listed in `rigs.json`): damaged balloon, fire kite, ornithopter and sky screw, drawn by `sprites.py -- torn2`, packed by `pack.py -- torn`.

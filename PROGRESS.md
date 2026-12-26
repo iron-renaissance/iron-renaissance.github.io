@@ -174,3 +174,9 @@ $BL -b --factory-startup -P pack.py           # Writes game/public/art
 - Spies (`disguise`, `spies`, `intrigue` in `sim.ts`), daily challenge (`daily.ts`), medals (`medals.ts`), both shown by `menu.ts`.
 - The two-player test now sends a spy from each side: both computers stay the same to the last soldier.
 - Towers and halls choose their targets without `spots()`. Whatever is hidden from soldiers must be hidden from them separately.
+
+### December 26, 2026: sharper boats, machines and broken walls (A4, A5)
+- The people's lazy loading (`people()`, `warm`) now serves machines too, so a battle starts without the old 12 to 27 MB of machine pictures.
+- A damaged machine can wear a picture of another sharpness than the whole one: `UView.torn` keeps its size.
+- `machines.py`: a sine just below zero raised to a power became a complex number and stopped the drawing of the galley. Clamped.
+- After a drawing job, count the sheets of every model. The job can stop halfway and still end without an error code.

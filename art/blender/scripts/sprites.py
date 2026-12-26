@@ -185,12 +185,31 @@ def own():
     for k in OWN['gun']:
         for n, f in (('idle0', 1), ('act0', 8), ('act1', 14), ('act2', 22)): ground_sheet(f'n_{k}_{n}', [(f'own_{k}.azure.{n}.{r}', f'own_{k}', th, f) for r, th in D5], ppm=P, plane='none', maxw=1300)
     for k in OWN['extra']: ground_sheet(f'n_{k}', [(f'own_{k}.azure.idle0.{r}', f'own_{k}', th, 1) for r, th in D5], ppm=P, plane='none', maxw=1300)
+BIG = ('galley', 'airship', 'trebuchet')  # so large that a little less sharpness saves a lot of memory
+def rigs(only=None):
+    """Every boat, wagon and machine at twice the layout, in blue only: the game dyes the other kingdoms. One small sheet per step, so nothing is written to disk in tiles. Packed with: pack.py -- rigs"""
+    D5 = list(enumerate(DIRS)); water = ('barge', 'galley', 'fishboat', 'cog', 'fireship', 'diver', 'ketch')
+    for k in [*ENGINES, *CRAFT]:
+        if only and k not in only: continue
+        P = 60 if k in BIG else HOUSE
+        if k in ENGINES: n = ENGINES[k]; pl = 'shadow'; L = [('idle0', 1, ())] + [(f'walk{i}', 1, (i / 4, D(36 * i / 4))) for i in range(4)] + [(f'act{i}', f, (None, 0.0)) for i, f in enumerate(ACT[k])]
+        else: n, fr = CRAFT[k]; pl = 'hold' if k in water else 'none'; L = [('idle0', 1, ())] + [(f'walk{i}', f, ()) for i, f in enumerate(fr)]
+        for st, f, mv in L: ground_sheet(f'r_{k}-{st}', [(f'{k}.azure.{st}.{r}', n, th, f, *mv) for r, th in D5], plane=pl, ppm=P, maxw=1500)
 def broken():
     """Three break-down stages cut from the real models. One side is rendered; the game recolours the team cloth for the other."""
     st = {**B_AZ, **B_NEW}
     for i, c in enumerate(chunks(list(st), 4)): ground_sheet(f'd_{i:02d}', [(f'{k}.d{l}', f'{st[k]}__d{l}', 0, 1) for k in c for l in (1, 2, 3)], ppm=PPM * .8, maxw=3400)
 def torn():
     for k in FLYERS: n, fr = CRAFT[k]; ground_sheet(f'e_{k}', [(f'{k}.d{l}.idle0.{r}', f'{n}__d{l}1', th, 1) for l in (1, 2, 3) for r, th in enumerate(DIRS)] + [(f'{k}.d{l}.walk{i}.{r}', f'{n}__d{l}1', th, f) for l in (1, 2, 3) for i, f in enumerate(fr) for r, th in enumerate(DIRS)], plane='none')
+def torn2(only=('balloon', 'firekite', 'ornithopter', 'skyscrew')):
+    """Broken flying machines at twice the layout, one small sheet per stage and step. Packed with: pack.py -- torn"""
+    for k in only:
+        n, fr = CRAFT[k]
+        for l in (1, 2, 3):
+            for st, f in [('idle0', 1)] + [(f'walk{i}', f) for i, f in enumerate(fr)]: ground_sheet(f'e2_{k}-{l}{st}', [(f'{k}.d{l}.{st}.{r}', f'{n}__d{l}1', th, f) for r, th in enumerate(DIRS)], plane='none', ppm=HOUSE, maxw=1500)
+def wallruins():
+    """The broken pieces of both walls as sharp as the walls beside them. Packed with: pack.py -- add:town:b_wallruin_*"""
+    for k, n, r in (('palisade', 'pal', 'palisade_breach'), ('wall', 'wall', 'stone_wall_breach')): ground_sheet(f'b_wallruin_{k}', [(f'{n}ruin.{i}', r, 30 * i, 1) for i in range(6)], ppm=HOUSE, maxw=1300)
 def siege():
     for k, n in ENGINES.items(): engine(k, n)
 def beasts():
@@ -411,6 +430,7 @@ if __name__ == '__main__':
             elif job.startswith('wall:'): wall(job[5:])
             elif job.startswith('build:'): k = job[6:]; ground_sheet(f'b_{F}_try_{k}', [(f'{k}.{F}', {**B_AZ, **B_NEW}[k], 0, 1)], ppm=HOUSE)  # one building, for a quick look
             elif job.startswith('phase:'): phases(job[6:].split(','))
+            elif job.startswith('rigs:'): rigs(job[5:].split(','))
             elif job.startswith('engine:'): engine(job[7:], ENGINES[job[7:]])
             elif job == 'units': [unit_sheet(k, n) for k, n in UNITS.items()]; F == 'crimson' and [unit_sheet(k, n) for k, n in BOSSES.items()]
             else: globals()[job]()

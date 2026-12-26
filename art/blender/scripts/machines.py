@@ -192,7 +192,7 @@ def fit_out(b, L, W, wd, rail, dz, big=False):
 def sail(b, y, z, w, h, mat='canvas', belly=.55, sig=True, tw=.85):
     sd = b.r.uniform(0, 40)
     def fn(u, v, o=0):
-        e = math.sin(math.pi * u) ** .75 * math.sin(math.pi * min(1, v * .80)) ** .8; n = .045 * noise.noise(Vector((u * 7 + sd, v * 2.2, 0))) + .030 * math.sin(u * 40 + 3 * v) * math.exp(-v * 7) + .02 * math.sin((u + v) * 22) * v
+        e = max(0, math.sin(math.pi * u)) ** .75 * math.sin(math.pi * min(1, v * .80)) ** .8; n = .045 * noise.noise(Vector((u * 7 + sd, v * 2.2, 0))) + .030 * math.sin(u * 40 + 3 * v) * math.exp(-v * 7) + .02 * math.sin((u + v) * 22) * v
         return Vector(((u - .5) * w * lerp(tw, 1, v), y - belly * 1.5 * e - .06 - n * min(1, v * 6) - o, z - v * h + .12 * h * v * v * math.sin(math.pi * u)))
     b.surf(fn, 42, 26, mat, mats=(lambda i, j: 'team' if mat == 'stripe' and i // 6 % 2 else 'canvas'), jit=.07)
     for i in range(1, 7): b.tube([fn(i / 7, k / 12, .007) for k in range(13)], .007, 'rope', 4, False)
@@ -587,7 +587,7 @@ def _(A):
     k = 54; n0 = len(b.f); b.surf(lat, k, 26, 'sailcloth', mats=lambda i, j: 'silk' if i // 6 % 2 else 'sailcloth', jit=0); tint(b, n0, lambda p: .90 + .22 * noise.noise(p * .9)); [line(b, lat, [(i / 9, j / 12) for j in range(13)], .008, 'cord', .008, 4) for i in range(1, 9)]; [line(b, lat, e, .022, 'cord') for e in ([(j / 24, 1) for j in range(25)], [(1, j / 14) for j in range(15)])]; [b.torus(yard[i // 2].lerp(yard[min(10, i // 2 + 1)], .5 * (i % 2)) + Vector((.12, 0, 0)), .085, .011, 'cord', (90, 0, 0), 12, 4) for i in range(1, 20)]
     for s in (3, -3): emblem(b, (lambda u, v: lat(.60 + (u - .5) * (1 if s < 0 else -1) * .34, .50 + (v - .5) * .5)), .5, .5, .62, .62, 'white', .035, (s, 0, 3))
     rope(b, lat(1, 1), (.3, 3.6, 1.3), .05, .016); [rope(b, (0, -.82, 4.7), (q * 1.1, y, 1.0), 0, .014) for q in (-1, 1) for y in (-.5, -.05, .4)]; rope(b, (0, -.82, 5.0), (0, -5.1, 1.35), .02, .014); b.flag((0, -.82, 5.1), 1.25, .36, 'silk')
-    aw = lambda u, v: Vector((-math.cos(math.pi * u) * (1.0 - .02 * abs(math.sin(v * math.pi * 4))), 3.35 + v * 2.0, 1.45 + math.sin(math.pi * u) ** .8 * (.98 - .05 * abs(math.sin(v * math.pi * 4))))); n0 = len(b.f); b.surf(aw, 28, 40, 'silk', mats=lambda i, j: 'silk' if j // 5 % 2 else 'ochre', jit=0); tint(b, n0, lambda p: .8 + .3 * min(1, (p.z - 1.4) / .8)); [line(b, aw, [(i / 20, v) for i in range(21)], .024, 'gold', .01) for v in (0, 1)]; [b.lathe(aw(u, (i + .5) / 14) + Vector((0, 0, -.13)), [(.028, 0), (.014, .13)], 'gold', 6) for u in (0, 1) for i in range(14)]; [b.rod((q * .98, y, .8), (q * .98, y, 1.5), .03, 'gold', seg=7) for q in (-1, 1) for y in (3.4, 4.35, 5.3)]
+    aw = lambda u, v: Vector((-math.cos(math.pi * u) * (1.0 - .02 * abs(math.sin(v * math.pi * 4))), 3.35 + v * 2.0, 1.45 + max(0, math.sin(math.pi * u)) ** .8 * (.98 - .05 * abs(math.sin(v * math.pi * 4))))); n0 = len(b.f); b.surf(aw, 28, 40, 'silk', mats=lambda i, j: 'silk' if j // 5 % 2 else 'ochre', jit=0); tint(b, n0, lambda p: .8 + .3 * min(1, (p.z - 1.4) / .8)); [line(b, aw, [(i / 20, v) for i in range(21)], .024, 'gold', .01) for v in (0, 1)]; [b.lathe(aw(u, (i + .5) / 14) + Vector((0, 0, -.13)), [(.028, 0), (.014, .13)], 'gold', 6) for u in (0, 1) for i in range(14)]; [b.rod((q * .98, y, .8), (q * .98, y, 1.5), .03, 'gold', seg=7) for q in (-1, 1) for y in (3.4, 4.35, 5.3)]
     b.tube([(0, 5.35, 1.4), (0, 5.95, 1.8), (0, 6.15, 2.4), (0, 5.85, 2.85)], [.10, .09, .07, .05], 'gold', 10); b.box((0, 5.9, 2.05), (.16, .16, .24), 'glow')
     for q, S_ in ((1, 'L'), (-1, 'R')):
         o = A.part('oars_' + S_, (q * 1.52, 0, .98)); o.ao = False
@@ -613,7 +613,7 @@ def _(A):
     for x, y in ((-.52, -1.25), (.48, -1.15), (0, -1.65), (-.55, 1.35), (.55, 1.4), (-.02, 1.85), (.62, .35), (-.62, .4)): b.barrel((x, y, dz(y / L + .5)), .24, .56); b.lathe((x, y, dz(y / L + .5) + .55), [(.18, 0), (.15, .02), (.004, .03)], 'black', 14)
     for i in range(70): x, y = b.r.uniform(-.75, .75), b.r.uniform(-1.9, 2.1); a = b.r.uniform(0, TAU); q = .32; z = dz(y / L + .5) + b.r.uniform(.03, .16); b.rod((x - math.cos(a) * q, y - math.sin(a) * q, z), (x + math.cos(a) * q, y + math.sin(a) * q, z + b.r.uniform(-.04, .08)), b.r.uniform(.012, .03), b.r.choice(['straw', 'bark', 'char', 'straw']), seg=5)
     [b.tube([(q * wd(u) * 1.0, (u - .5) * L, ra(u) + .1), (q * (wd(u) + .1), (u - .5) * L, ra(u) - .1), (q * (wd(u) + .08), (u - .5) * L + .03, ra(u) - .38)], [.05, .04, .008], 'tarred', 6) for q in (-1, 1) for u in [.2 + i * .06 for i in range(11)]]; b.tube([(0, -3.3, 1.35), (0, -4.3, 1.75)], [.06, .04], 'char', 8); [b.tube([(q * .02, -4.3, 1.75), (q * .16, -4.5, 1.8), (q * .20, -4.35, 1.86)], [.025, .02, .004], 'iron', 6) for q in (-1, 1)]
-    remat(b, {**SHIP, 'wood': 'oak3'}); [fire2(b, x, y, z, k) for x, y, z, k in ((0, -1.35, .95, .85), (-.4, .75, .75, 1.15), (.42, .15, .7, .9), (.15, 1.95, .95, 1.0), (.0, -2.3, .85, .45), (.75, 3.0 - 1.6, .95, .5))]; b.smoke((0, 1.0, 2.0), .95, 'smoke'); foam(A, L, W)
+    remat(b, {**SHIP, 'wood': 'oak3'}); A.hits = [(0, -1.35, .95), (-.4, .75, .75), (.42, .15, .7), (.15, 1.95, .95)]; foam(A, L, W)  # the game plays moving flames at these places
 
 
 @S('bomb_ketch', 'Bomb ketch (shore bombardment)')
