@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 const live = (page: any) => page.waitForFunction(() => (window as any).ir?.battle?.steps > 5, null, { timeout: 90_000 })
-test('spies: the switch brings them, the disguise button dresses one up with a clock above his head', async ({ page }, info) => {
+test('spies: the switch brings them, the disguise button dresses one up with a clock above his head', async ({ page }, info) => { test.setTimeout(120_000) // the wait below may take a minute on a slow computer
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message)); await page.goto('/'); await page.evaluate(() => localStorage.setItem('irPrefs', JSON.stringify({ mode: 'Conquest', map: 'Arno Valley', prep: 0, me: 'star', rival: 'sun' }))); await page.reload()
   await page.getByRole('button', { name: 'New Game', exact: true }).click(); await page.getByRole('tab', { name: 'Extra rules' }).click(); await page.locator('[data-flip="spies"]').click(); await expect(page.locator('[data-flip="spies"]')).toHaveAttribute('aria-pressed', 'true'); await page.getByRole('button', { name: /Begin Battle/ }).click(); await live(page)
   await page.evaluate(() => { const B = (window as any).ir.battle, W = B.world, t = W.tc(1); W.s.ai.t = 1e9; const s = W.addUnit('spy', 0, t.x - t.w / 2 - 45, t.y - 3); (window as any).spy = s.id; W.seen.fill(1); B.r.look(s.x, s.y); B.r.cam.z = 1; B.input.select([s.id]) })

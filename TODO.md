@@ -23,7 +23,9 @@ Signs: `[x]` done and checked, `[~]` started, `[ ]` not started.
 
 ## Phases (owner's plan, December 25)
 - [x] Phase 1. The computer uses nearly the whole game (walls, harbours, warships, landings, trade, every upgrade building) and plays smart; five real levels and a sixth, "Fits you" (C5). Homes send out people by themselves
-- [ ] Left from phase 1: the computer does not send out spy gliders, wagons or submarines yet; hear from the owner whether the new Normal is fair
+- [x] The computer uses scout gliders, wagons and diving boats (from Normal up). Seen in battles by script: gliders on six maps, wagons carrying soldiers on five, a diving boat sinking a warship on Storm Coast. Rule checks "the computer's scout glider", "wagons", "diving boats", December 26
+- [x] Ships no longer block each other for minutes: new ships wait on open water, no fleet on a river cut up by fords, a blocked ship squeezes past in a narrow channel. Rule check "the computer's fleet and the water it has", December 26
+- [ ] Left from phase 1: hear from the owner whether the new Normal is fair. Two warships can still wait for each other for about two minutes on the island map
 - [x] Phase 2. Survival as an endless journey: a chain of lands, 2 to 6 waves in each, then 3 minutes to pack up and a choice of two roads. Score is lands reached. Rule checks "endless Survival" and "packing up", browser test `journey.spec.ts`, December 26
 - [ ] Left from phase 2: played only by script so far (land 2 to 4 in an hour); hear from the owner whether it gets hard at the right speed
 - [x] Phase 3. Bosses from three parts (leader, army, one of ten tricks); two together from land 4, three from land 8. Rule checks "bosses and their tricks", December 26
@@ -45,8 +47,8 @@ Signs: `[x]` done and checked, `[~]` started, `[ ]` not started.
 - [x] B9. Old forts (switch): two to four empty fortresses a battle, yours only while people are inside; every hit wounds somebody inside, the last one out or dead loses it. Wrecked wagon, tipped caravan and chest of coins beside each. The computer takes them too. Seen in the game, 10 rule checks, placed on 7 maps
 
 ## C. New people and kingdoms
-- [~] C1. Zahran first, then show the owner. Done and seen in the game: own small house, large house, all five town halls and their half-built stages. Left: icons in the side panel, camel rider, curved-sword guard, caravan court
-- [ ] C2. **Later, a big job of its own (owner, December 25).** Then Solmere, Astravale, Norhald, Jinhai, Valmora. Same strength, proven by simulated battles
+- [~] C1. Zahran first, then show the owner. Done and seen in the game: own small house, large house, all five town halls and their half-built stages. Left, in the owner's order (December 26), after E4: icons in the side panel, then camel rider and curved-sword guard, then caravan court
+- [ ] C2. **A big job of its own. Owner, December 26: the buildings come right after C1's caravan court.** Solmere, Astravale, Norhald, Jinhai, Valmora. Same strength, proven by simulated battles
 - [x] C3. Spies with a timer above the head: an extra rule
 - [x] C4. Decoy King: bought at the town hall from level 2, one at a time; looks like the King to the enemy. Seen in the game, 5 rule checks
 - [ ] C5. Rivals who build ships and walls

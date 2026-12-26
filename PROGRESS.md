@@ -180,3 +180,9 @@ $BL -b --factory-startup -P pack.py           # Writes game/public/art
 - A damaged machine can wear a picture of another sharpness than the whole one: `UView.torn` keeps its size.
 - `machines.py`: a sine just below zero raised to a power became a complex number and stopped the drawing of the galley. Clamped.
 - After a drawing job, count the sheets of every model. The job can stop halfway and still end without an error code.
+
+### December 26, 2026: gliders, wagons and diving boats for the computer
+- `peek` (scout glider), `embark(..., 'cart')` and `carriage` (wagons), `lurk` (diving boats) in `sim.ts`. Each side has its own glider: `glide` and `glide1`.
+- Wagons are trained before the riders; otherwise the stables were always busy.
+- Old fault found on the way: the computer's ships gathered beside its hall on dry land and jammed the harbour. `reaches()` measures the water a ship can get to; below `FLEET` he only keeps two fishing boats.
+- `u.jam` and `u.slip`: a ship held up for 14 seconds in a narrow channel, still far from her goal, may pass through others of her side. In open water and near the goal hulls still never overlap.
