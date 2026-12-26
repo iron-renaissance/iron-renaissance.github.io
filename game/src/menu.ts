@@ -194,4 +194,4 @@ ${part('Extra rules', `<p class="note">Each one is off until you turn it on. Mix
 }
 export { title }
 /** One medal: a ribbon and a disc with its sign. */
-export const medal = (m: { icon: string; metal: string }, got: boolean) => `<i class="medal ${m.metal}${got ? '' : ' not'}">${icon(m.icon)}</i>`
+export const medal = (m: { icon: string; metal: string }, got: boolean) => `<i class="badge ${m.metal}${got ? '' : ' not'}">${icon(m.icon)}</i>`

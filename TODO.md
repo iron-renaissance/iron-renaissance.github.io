@@ -31,7 +31,7 @@ Signs: `[x]` done and checked, `[~]` started, `[ ]` not started.
 - [x] Buildings slide to the nearest free place; ground for mines and a bigger hall stays free. Rule checks "never blocks a mine", December 26
 - [x] New look inside the menu pages: oak, parchment, painted cards, December 26
 - [x] Phase 4. Your own machine (B3): every boss in Survival leaves a part; 3 bodies, 4 weapons and 4 extras make 48 machines, six with a secret name. Rule checks "boss parts" and "what the parts do", browser test `machine.spec.ts`, seen in the game from all sides, December 26
-- [~] Phase 5. Spies (C3), daily challenge (D6), medals (D7): built, rule checks and own browser test pass, seen in the game, December 26. Left: the full browser run at both sizes
+- [x] Phase 5. Spies (C3), daily challenge (D6), medals (D7): built, rule checks and own browser test pass, seen in the game, December 26. Full browser run at both sizes: three real faults found and mended
 
 ## B. New rules (each one a switch, off by default)
 - [~] B1. Kingdom powers: switch and six powers work. Battles with sides swapped (`tests/sim/powers.ts`) set each power to 3.4% to 5.4% more soldiers in the field. Left: faster building and training (Solmere, Norhald) cannot be measured there and are a guess
