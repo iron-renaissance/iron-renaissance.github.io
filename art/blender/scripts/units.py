@@ -50,8 +50,8 @@ def helm(b, kind, mat='steel', trim='brass', feather='team'):
         elif kind == 'turban': b.ball((0, .01, 1.77), (.15, .16, .10), mat, 14, 8); [b.torus((0, .01, 1.745 + i * .035), .135 - i * .02, .026, mat, (8 * (-1) ** i, 6, 0), 16) for i in range(3)]; b.ball((0, -.15, 1.79), .022, 'gold', 7, 5)
 
         elif kind == 'spired':  # a pointed steel cap wound with cloth, mail hanging over the neck
-            b.lathe((0, .004, 1.745), [(.124, 0), (.120, .06), (.092, .125), (.045, .175), (.016, .21), (.010, .29), (.002, .32)], mat, 20, 1, 1.08); b.ball((0, .004, 1.965), .021, 'gold', 9, 6); [b.torus((0, .008, 1.738 + i * .036), .148 - i * .012, .037, trim, (9 * (-1) ** i, 7 - 6 * i, 0), 22) for i in range(3)]; b.ball((0, -.186, 1.775), .026, 'gold', 8, 6)
-            b.surf(lambda u, v: (math.cos(math.pi * (.02 + .96 * u)) * (.118 + .040 * v), .012 + math.sin(math.pi * (.02 + .96 * u)) * (.130 + .040 * v), 1.735 - v * .24), 18, 6, 'mail')
+            b.lathe((0, .006, 1.775), [(.124, 0), (.120, .06), (.092, .125), (.045, .175), (.016, .21), (.010, .29), (.002, .32)], mat, 20, 1, 1.08); b.ball((0, .006, 1.995), .015, 'brass', 9, 6); [b.torus((0, .016, 1.778 + i * .030), .134 - i * .013, .027, trim, ((-7, 5, -3)[i], 6 - 5 * i, 0), 22) for i in range(3)]; b.ball((0, -.156, 1.800), .015, 'brass', 8, 6)
+            b.surf(lambda u, v: (math.cos(math.pi * (.02 + .96 * u)) * (.118 + .040 * v), .012 + math.sin(math.pi * (.02 + .96 * u)) * (.130 + .040 * v), 1.765 - v * .27), 18, 6, 'mail')
 
 
 def cape(b, mat='team', L=1.0, w=.30, trim='gold'):

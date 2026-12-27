@@ -82,6 +82,8 @@ These files are from the earlier concept. Use for testing only. Replace them as 
 ## Added December 24, 2026, night
 - `game/public/art/forts*`: old empty fortress, wrecked wagon, tipped caravan, chest of coins. Original, drawn from `art/blender/scripts/loot.py` and `buildings.py`. Loaded only when the Old forts switch is on.
 - `game/public/art/zahran*`: Zahran's houses and town halls. Original, drawn from `art/blender/scripts/zahran.py`. Loaded only when Zahran is in the battle.
+- `game/public/art/court*`: Zahran's caravan court with its building stages. Original, `zahran.py`, drawn with `sprites.py -- realm:z:zmarket`, packed with `pack.py -- court`.
+- `game/public/art/u_*_camel*`, `u_*_scimitar*`: camel rider and scimitar guard. Original, `desert.py`. Their panel portraits come from `art/ui/own_faces.py`, which works from this project's own paintings.
 - `game/public/art/*_longwater*`, `*_kings*`: two new maps, Long Water and King's Island.
 
 ## Story Mode, December 24, 2026

@@ -80,15 +80,18 @@ const lines = (t: string) => t.replace(/_([^_]+)_/g, '<u>$1</u>')
 /** A circle and an underline drawn by hand. */
 const CIRCLE = '<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="round" d="M58 3C24 0 2 20 3 51c1 32 27 47 52 46 28-1 44-22 42-50C95 18 72 2 40 7"/><path class="under" d="M2 90c22-6 40-4 58-3s28 1 38-3M12 98c24-4 44-3 70-4"/></svg>'
 
+const QUIT = '<button class="quit" data-t="end">Skip tutorial</button>'
 export class Tutorial {
   el = document.createElement('section'); private ring = document.createElement('div'); private arrow = document.createElement('div'); private hand = document.createElement('div'); private mem: Record<string, number> = {}; private begun = -2; private wait = 0; private shown = ''; private seen = 0; private site: Spot; private clock = 0
-  constructor(private c: Omit<Ctx, 'mem'>, private finish: () => void) {
+  constructor(private c: Omit<Ctx, 'mem'>, private finish: (skipped: boolean) => void) {
     this.el.className = 'coach panel'; this.el.setAttribute('aria-live', 'polite'); this.ring.className = 'ring'; this.ring.innerHTML = CIRCLE; this.arrow.className = 'arrow'; this.hand.className = 'hand'; this.hand.innerHTML = '<i></i><svg viewBox="0 0 32 40"><path d="M3 2v28l7-6 5 12 6-3-5-11h10z"/></svg>'; c.W.s.tut ??= -1; c.hud.el.append(this.el, this.ring, this.arrow, this.hand)
-    this.el.addEventListener('click', e => { const a = (e.target as HTMLElement).closest<HTMLElement>('[data-t]')?.dataset.t ?? '', s = STEPS[this.now]; if (a === 'skip') this.next(); if (a === 'part') this.go(s.part + 1 < PARTS.length ? startOf(s.part + 1) : STEPS.length); if (a === 'parts') this.go(-1); if (a.startsWith('to')) this.go(startOf(+a.slice(2)), true); if (a === 'end') this.go(STEPS.length); if (a === 'more') this.page(s.more); if (a === 'on') { if (++this.seen >= s.tour!.length) this.next() } if (a === 'back') this.seen = Math.max(0, this.seen - 1) })
+    this.el.addEventListener('click', e => { const a = (e.target as HTMLElement).closest<HTMLElement>('[data-t]')?.dataset.t ?? '', s = STEPS[this.now]; if (a === 'skip') this.next(); if (a === 'part') this.go(s.part + 1 < PARTS.length ? startOf(s.part + 1) : STEPS.length); if (a === 'parts') this.go(-1); if (a.startsWith('to')) this.go(startOf(+a.slice(2)), true); if (a === 'end') { this.clear(); this.c.W.s.tut = STEPS.length; this.finish(true); return } if (a === 'more') this.page(s.more); if (a === 'on') { if (++this.seen >= s.tour!.length) this.next() } if (a === 'back') this.seen = Math.max(0, this.seen - 1) })
   }
   private get now() { return this.c.W.s.tut ?? -1 }
   /** To another lesson. Whoever jumps into a part gets a town that is ready for it. */
-  private go(i: number, jump = false) { const { W, hud } = this.c; W.s.tut = i; this.wait = 0; this.seen = 0; this.begun = -2; if (i >= STEPS.length) { this.clear(); this.finish(); return } if (i < 0) return; const p = PARTS[STEPS[i].part]; if (jump || STEPS[i].n === 0) p.ready?.({ ...this.c, mem: this.mem }) }
+  private go(i: number, jump = false) { const { W, hud } = this.c; W.s.tut = i; this.wait = 0; this.seen = 0; this.begun = -2; if (i >= STEPS.length) { this.clear(); this.finish(false); return } if (i < 0) return; const p = PARTS[STEPS[i].part]; if (jump || STEPS[i].n === 0) p.ready?.({ ...this.c, mem: this.mem }) }
+  /** Straight to the first lesson, for somebody who has never played. */
+  welcome() { this.go(0, true) }
   private next() { this.go(this.now + 1) }
   private clear() { this.ring.remove(); this.arrow.remove(); this.hand.remove(); this.el.remove() }
   /** The page of How to Play that belongs to this lesson, for those who want to know more. */
@@ -111,11 +114,11 @@ export class Tutorial {
   }
   frame(dt: number) {
     const { W, r, hud } = this.c, i = this.now, c = { ...this.c, mem: this.mem }, s = STEPS[i]; this.clock += dt; if (i >= STEPS.length) return; this.el.hidden = !!hud.modal; if (hud.modal) { this.ring.hidden = this.arrow.hidden = this.hand.hidden = true; return }
-    if (i < 0) { this.ring.hidden = this.arrow.hidden = this.hand.hidden = true; this.el.classList.remove('ok'); this.write(`<small>How to Play</small><h3>What do you want to learn?</h3><p>Play it from the start, or choose one part. You can skip anything.</p><ol class="parts">${PARTS.map((p, k) => `<li><button data-t="to${k}"><b>${p.name}</b><span>${p.text}</span></button></li>`).join('')}</ol><footer><b></b><button data-t="end">End tutorial</button></footer>`); return }
+    if (i < 0) { this.ring.hidden = this.arrow.hidden = this.hand.hidden = true; this.el.classList.remove('ok'); this.write(`<small>How to Play</small><h3>What do you want to learn?</h3><p>Play it from the start, or choose one part. You can skip anything.</p><ol class="parts">${PARTS.map((p, k) => `<li><button data-t="to${k}"><b>${p.name}</b><span>${p.text}</span></button></li>`).join('')}</ol><footer><b></b><button data-t="end">Skip tutorial</button></footer>`); return }
     if (this.begun !== i) { this.begun = i; s.begin?.(c); this.site = undefined; this.seen = 0 }
     // levels, training and building go faster here than in a real battle
     for (const b of W.s.blds) if (!b.team && b.q[0]) b.q[0].p = Math.min(.999, b.q[0].p + dt * .06)
-    const ok = !s.tour && (this.wait > 0 || !!s.done?.(c)); if (ok) { this.wait += dt; if (this.wait > 1.1) { this.next(); return } } const head = `<small>${PARTS[s.part].name} · ${s.n + 1} of ${s.of}</small>`, last = s.part + 1 >= PARTS.length, foot = (l: string, k: string) => `<footer><b>${l}</b>${k}<button data-t="more">How this works</button><button data-t="part">${last ? 'Skip the rest' : 'Skip this part'}</button><button data-t="parts">All parts</button></footer>`
+    const ok = !s.tour && (this.wait > 0 || !!s.done?.(c)); if (ok) { this.wait += dt; if (this.wait > 1.1) { this.next(); return } } const head = `${QUIT}<small>${PARTS[s.part].name} · ${s.n + 1} of ${s.of}</small>`, last = s.part + 1 >= PARTS.length, foot = (l: string, k: string) => `<footer><b>${l}</b>${k}<button data-t="more">How this works</button><button data-t="part">${last ? 'Skip the rest' : 'Skip this part'}</button><button data-t="parts">All parts</button></footer>`
     if (s.tour) {
       const q = s.tour[Math.min(this.seen, s.tour.length - 1)], find = () => hud.el.querySelector<HTMLElement>(q.at); let b = find(); const key = `${i}.${this.seen}`; if (this.el.dataset.k !== key) { this.el.dataset.k = key; if (q.tab && !(b && q.tab === hud.list)) { hud.openList(q.tab); b = find() } b?.scrollIntoView({ block: 'nearest' }) }
       this.write(`${head}<h3>${q.name}</h3><div class="sight">${q.art ? hud.photo(q.art) : ''}<p>${q.text}</p></div><nav><button class="key" data-t="back" ${this.seen ? '' : 'disabled'}>Back</button><span>${this.seen + 1} of ${s.tour.length}</span><button class="key" data-t="on">Next</button></nav>${foot(s.title, '<button data-t="skip">Skip this list</button>')}`)

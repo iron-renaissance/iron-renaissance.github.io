@@ -30,6 +30,8 @@ interface Sheet { files: string[]; keys: [string, number][]; on?: Promise<void>;
 const TILED = new Set(['keep', 'hillcastle', 'guardhq', 'quarters', 'residence', 'tc3', 'tc4', 'tc5'])
 /** Buildings some kingdoms have in their own style: the first letter of the picture's name. */
 export const OWN: Record<string, string> = { crescent: 'z' }
+/** The sets of pictures only one kingdom uses, fetched when it is in the battle. */
+const LANDSETS: Record<string, string[]> = { crescent: ['zahran', 'court'] }, OWNSETS = new Set(Object.values(LANDSETS).flat())
 /** Soldiers mostly in steel, white or green: a faint ring at their feet in the kingdom's colour shows whose they are. */
 const PALE = new Set(['heavy', 'guard', 'champion', 'medic', 'forester', 'assassin', 'lightcav', 'shieldman', 'spy'])
 /** Pictures without a thread of blue. */
@@ -55,7 +57,7 @@ export class Art {
     for (const [k, q] of Object.entries(j.at ?? {})) this.at.set(k, q)
     // the old sets still hold people who now have finer sheets of their own: skip them, and every file with nothing else in it
     const F = Object.entries(j.frames).filter(([k]) => !this.sheets.has(k.split('.', 2).join('.'))), need = new Set(F.map(q => q[1][0])), files = j.files.filter((_, i) => need.has(i)), tx = await Promise.all(j.files.map((f, i) => need.has(i) ? picture(`art/${f}`) : null)); this.sets.set(name, files)
-    for (const [k, [p, x, y, w, h, ax, ay, sc]] of F) this.f.set(k, { t: new Texture({ source: tx[p]!.source, frame: new Rectangle(x, y, w, h) }), ax, ay, w, h, k: sc, red: k.includes('.crimson'), care: name === 'works' ? 'stage' : name === 'zahran' ? 'roof' : TILED.has(k.split('.')[0]) ? 'slate' : 'cloth' })
+    for (const [k, [p, x, y, w, h, ax, ay, sc]] of F) this.f.set(k, { t: new Texture({ source: tx[p]!.source, frame: new Rectangle(x, y, w, h) }), ax, ay, w, h, k: sc, red: k.includes('.crimson'), care: name === 'works' ? 'stage' : OWNSETS.has(name) ? 'roof' : TILED.has(k.split('.')[0]) ? 'slate' : 'cloth' })
   }
   has(name: string) { return this.sets.has(name) }
   /** Give back a whole set that this battle does not use. */
@@ -161,8 +163,8 @@ export class Renderer {
   }
 
   async loadBattle(map: MapData, step: (f: number) => void, setup: Setup | null = null) {
-    this.clear(); this.map = map; this.worn_ = ''; if (setup) this.dress(setup); if (!setup?.forts) this.art.forget('forts'); if (!this.lands.includes('crescent')) this.art.forget('zahran')
-    const jobs: (() => Promise<unknown>)[] = ['town', 'works', 'land', ...setup?.forts ? ['forts'] : [], ...this.lands.includes('crescent') ? ['zahran'] : []].filter(k => !this.art.has(k)).map(k => () => this.art.load(k)); if (setup) jobs.push(async () => { await this.art.people(); await Promise.all(['villager', 'villagerf', 'king', 'militia'].map(q => this.art.warm(`${this.kits[0] === 'crimson' ? '' : this.coats[0]}${q}.${this.kits[0]}`))) })
+    this.clear(); this.map = map; this.worn_ = ''; if (setup) this.dress(setup); if (!setup?.forts) this.art.forget('forts'); for (const [id, l] of Object.entries(LANDSETS)) if (!this.lands.includes(id)) l.forEach(k => this.art.forget(k))
+    const jobs: (() => Promise<unknown>)[] = ['town', 'works', 'land', ...setup?.forts ? ['forts'] : [], ...new Set(this.lands.flatMap(id => LANDSETS[id] ?? []))].filter(k => !this.art.has(k)).map(k => () => this.art.load(k)); if (setup) jobs.push(async () => { await this.art.people(); await Promise.all(['villager', 'villagerf', 'king', 'militia'].map(q => this.art.warm(`${this.kits[0] === 'crimson' ? '' : this.coats[0]}${q}.${this.kits[0]}`))) })
     this.land = new Ground(map, this.ground); jobs.push(() => this.land.start()); jobs.push(async () => { this.water = await Water.load(map); if (this.water) this.wet.addChild(this.water.mesh) }); jobs.push(async () => { this.town = await Town.load(map); this.wet.addChild(this.town.mesh) })
     if (!this.fx.puff0) jobs.push(async () => { const j = await (await fetch('art/fx.json')).json() as { sets: Record<string, number[][]> }, t = await picture('art/fx.webp'); for (const [k, q] of Object.entries(j.sets)) this.fx[k] = q.map(([x, y, w, h]) => new Texture({ source: t.source, frame: new Rectangle(x, y, w, h) })) })
     let n = 0; await Promise.all(jobs.map(async j => { await j(); step(++n / jobs.length) }))

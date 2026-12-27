@@ -12,7 +12,7 @@ import { DT, World, XP } from './game/sim.ts'
 import type { Ev, MapData, Setup } from './game/sim.ts'
 import { graph, Hud, lastPage, UiArt } from './game/ui.ts'
 import { MISSIONS } from './game/story.ts'
-import { addRecord, addStory, addXp, dropCheck, readCheck, writeCheck, clock, level, xp, dropSave, keep, prefs, title, writeSave, winDay, award, dailies } from './game/store.ts'
+import { newcomer, addRecord, addStory, addXp, dropCheck, readCheck, writeCheck, clock, level, xp, dropSave, keep, prefs, title, writeSave, winDay, award, dailies } from './game/store.ts'
 import type { Save } from './game/store.ts'
 import { KINGDOMS } from './game/rivals.ts'
 import { Menu } from './menu.ts'
@@ -24,8 +24,9 @@ import './theme.css'
 const SPEED: Record<string, number> = { Slow: .7, Normal: 1, Fast: 1.6, Faster: 2.4 }
 /** Map files by name, read before the menu starts: it hides some maps for a moment, and a saved battle must open even then. */
 const MAPFILE = Object.fromEntries(Object.entries(MAPS).map(([n, m]) => [n, m.file]))
+const LESSONS = (): Setup => ({ mode: 'Survival', map: READY[0], difficulty: 'Easy', supply: 'Standard', seed: 7, tutorial: true }), fresh = newcomer()
 const stage = document.querySelector<HTMLElement>('#stage')!, art = new UiArt(), sound = new Sound(); let renderer: Renderer | null = null, battle: Battle | null = null
-const menu = new Menu(document.querySelector('#menu')!, art, () => void start(null), s => void start(s), () => void start(null, { mode: 'Survival', map: READY[0], difficulty: 'Easy', supply: 'Standard', seed: 7, tutorial: true }), () => void quickly(), (mission, difficulty) => { dropCheck(); void start(null, { mode: 'Story', mission, map: MISSIONS[mission].map, difficulty, supply: 'Standard', seed: Date.now() % 1e9, open: true }) }); const levels = () => { sound.volume = prefs.volume; sound.music = prefs.music; sound.levels(); if (renderer) renderer.motion = prefs.motion && !matchMedia('(prefers-reduced-motion:reduce)').matches; if (battle) battle.edge = prefs.edge }
+const menu = new Menu(document.querySelector('#menu')!, art, () => void start(null), s => void start(s), () => void start(null, LESSONS()), () => void quickly(), (mission, difficulty) => { dropCheck(); void start(null, { mode: 'Story', mission, map: MISSIONS[mission].map, difficulty, supply: 'Standard', seed: Date.now() % 1e9, open: true }) }); const levels = () => { sound.volume = prefs.volume; sound.music = prefs.music; sound.levels(); if (renderer) renderer.motion = prefs.motion && !matchMedia('(prefers-reduced-motion:reduce)').matches; if (battle) battle.edge = prefs.edge }
 menu.ondaily = () => void start(null, { ...challenge(today()).setup, skill: prefs.skill })
 menu.onmeet = m => { m.onstart = s => void start(null, s, m) }
 menu.onsound = () => { sound.wake(); sound.play('click') }; menu.onprefs = levels; levels(); addEventListener('pointerdown', () => sound.wake()); addEventListener('keydown', () => sound.wake())
@@ -37,7 +38,7 @@ class Battle implements Host {
   constructor(public world: World, public r: Renderer, save: Save | null, public friend: Meet | null = null) {
     if (friend) { this.speed = 'Normal'; together(world, () => friend.duel); friend.onduel = () => { this.last = performance.now(); this.acc = 0 }; friend.onnote = () => { if (document.hidden) this.together(1) }; friend.ongone = () => { if (!world.s.over) { world.s.over = { win: true, why: 'Your friend has left the battle.' } } } }
     this.input = new Input(this, r.app.canvas); this.hud = new Hud(this, this.input, art, a => this.act(a), () => this.speed); document.body.append(this.hud.el); const c = world.tc(0) ?? world.king(0)!; r.cam.z = Math.max(.72, Math.min(1, innerWidth / 1700)); r.look(c.x, c.y - 4); if (save) { [r.cam.x, r.cam.y, r.cam.z] = save.cam; this.input.groups = save.groups } sound.mood = 'calm'; this.loop = this.loop.bind(this); this.raf = requestAnimationFrame(this.loop)
-    if (world.s.setup.tutorial) this.coach = new Tutorial({ W: world, r, input: this.input, hud: this.hud }, () => { this.coach = null; this.hud.el.querySelectorAll('.coach,.ring,.arrow,.hand').forEach(e => e.remove()); sound.play('win'); this.hud.dialog('menu', '<small>How to Play</small><h1>Lessons Complete</h1><p>You can gather, build, level up, protect the King and fight. How to Play in the main menu explains everything else, one page at a time.</p><button class="key" data-a="conquest">Start a Conquest</button><button class="key" data-a="resume">Keep playing here</button><button class="key" data-a="leave">Main menu</button>') })
+    if (world.s.setup.tutorial) this.coach = new Tutorial({ W: world, r, input: this.input, hud: this.hud }, skipped => { this.coach = null; this.hud.el.querySelectorAll('.coach,.ring,.arrow,.hand').forEach(e => e.remove()); sound.play(skipped ? 'click' : 'win'); this.hud.dialog('menu', (skipped ? '<small>How to Play</small><h1>Tutorial Skipped</h1><p>You can play it whenever you like: choose How to Play in the main menu.</p>' : '<small>How to Play</small><h1>Lessons Complete</h1><p>You can gather, build, level up, protect the King and fight. How to Play in the main menu explains everything else, one page at a time.</p>') + '<button class="key" data-a="conquest">Start a Conquest</button><button class="key" data-a="resume">Keep playing here</button><button class="key" data-a="leave">Main menu</button>') })
     else if (!save) this.hud.toast(world.stage?.m.name ?? world.s.setup.map, false, true); if (world.s.over) this.finish()
   }
   say(m: string, bad = false) { this.hud.toast(m, bad) } sound(k: string, who = '') { sound.play(k, 1, who) } changed() { this.hud.frame(1, this.paused) } busy() { return !!this.hud.modal } cmd(k: string) { return this.hud.cmd(k) }
@@ -149,3 +150,5 @@ let readyMs = 0
 /** Read-only hook for the automated tests and performance measurements. */
 Object.assign(window, { ir: { get battle() { return battle }, get readyMs() { return readyMs }, menu } })
 menu.show('Home')
+// the first visit begins with the lessons, which can be skipped at any moment; a link from a friend comes first
+if (fresh && !location.hash && !location.search) void start(null, LESSONS()).then(() => battle?.coach?.welcome())

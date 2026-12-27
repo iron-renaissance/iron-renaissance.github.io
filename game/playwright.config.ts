@@ -7,6 +7,8 @@ export default defineConfig({
   workers: 1,
   use: {
     baseURL,
+    // a player who has been here before: the first visit starts the tutorial by itself, which has a test of its own
+    storageState: { cookies: [], origins: [{ origin: new URL(baseURL).origin, localStorage: [{ name: 'irMet', value: '1' }] }] },
     channel: 'chrome',
     screenshot: 'only-on-failure',
   },

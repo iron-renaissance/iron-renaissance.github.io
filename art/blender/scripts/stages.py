@@ -1,7 +1,7 @@
 """Derive construction, damage and ruin versions of any building from its finished mesh."""
 from kit import *
 from buildings import flame
-ROOF = {'tile', 'slate', 'thatch'}
+ROOF = {'tile', 'slate', 'thatch', 'turf', 'turf2'}
 STAGES = {'build0': 'staked-out site', 'build1': 'foundation', 'build2': 'framing', 'build3': 'roofing', 'damaged': 'damaged', 'ruin': 'destroyed', 'wreck': 'destroyed while under construction'}
 WALL_STAGES = {'worn': 'worn (60-70%)', 'weakened': 'weakened', 'critical': 'critical', 'ruin': 'destroyed'}
 ABANDONED = {'abandoned': 'abandoned, repairable'}
@@ -92,7 +92,7 @@ def stage(a, kind):
             if r or not g and (c.z > max(.4, lim) or nm in ('team', 'glow', 'smokewhite', 'glass', 'gold', 'canvas')): drop.append(f)
             else:
                 q = (.8 if g else .72) * (1 + .4 * N3(c, 1.1))
-                if nm in ('timber', 'plank') and not g: f.material_index = names.index('char' if N3(c, .5) > .12 else 'fresh')
+                if nm in ('timber', 'plank', 'log') and not g: f.material_index = names.index('char' if N3(c, .5) > .12 else 'fresh')
         elif kind == 'build1':
             if not g and c.z > max(.9, h * .22) + .45 * math.floor(2.2 * noise.noise(Vector((c.x * .5 + sd, c.y * .5, 0)))) : drop.append(f)
         elif kind == 'build2':
@@ -100,7 +100,7 @@ def stage(a, kind):
                 if (c.x / .62) % 1 > .17 / .62: drop.append(f)
                 else: f.material_index = names.index('fresh'); q = 1.1
             elif not g and c.z > h * .80 or nm in ('team', 'glow', 'smokewhite', 'glass'): drop.append(f)
-            elif nm in ('timber', 'plank') and not g: f.material_index = names.index('fresh')
+            elif nm in ('timber', 'plank', 'log') and not g: f.material_index = names.index('fresh')
         elif kind == 'damaged':
             n = N3(c, .45)
             if r and n > .16: drop.append(f)
@@ -119,6 +119,17 @@ def stage(a, kind):
         if q != 1 and tint:
             for l in f.loops: t = l[tint]; l[tint] = (t[0] * q, t[1] * q * .98, t[2] * q * .95, 1)
     bmesh.ops.delete(bm, geom=drop, context='FACES')
+    if kind in ('build0', 'build1'):  # several floors lay at the same height, shaded each other and came out black: dug earth, face up, a hair apart
+        if 'soil' not in names: names.append('soil')
+        low = [f for f in bm.faces if f.material_index not in ground and abs(f.normal.z) > .9 and f.calc_center_median().z < .05 and f.calc_area() > .3]
+        for f in low: f.material_index = names.index('soil')
+        bmesh.ops.split_edges(bm, edges=list({e for f in low for e in f.edges}))
+        for i, f in enumerate(sorted(low, key=lambda f: -f.calc_area())):
+            for v in f.verts: v.co.z = .10 + .003 * min(i, 30)
+            if f.normal.z < 0: f.normal_flip()
+        if tint:
+            for f in low:
+                for l in f.loops: l[tint] = (.60, .58, .50, 1)
     if kind == 'critical':  # leaning before collapse
         for v in bm.verts:
             if v.co.z > .1: v.co.y -= .085 * v.co.z * (1 + .5 * noise.noise(Vector((v.co.x * .5 + sd, 0, 0)))); v.co.z -= .02 * v.co.z

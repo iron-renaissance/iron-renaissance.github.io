@@ -25,8 +25,8 @@ export const UNITS: Record<string, UnitDef> = {
   medic: U({ name: 'Medic', cls: 'support', hp: 60, dmg: 0, armor: 0, speed: 3.2, range: 7, rate: 1.0, sight: 15, cost: { food: 60, gold: 30 }, time: 18, pop: 1, tier: 3, r: .45, desc: 'Heals wounded soldiers nearby.' }),
   lightcav: U({ name: 'Light cavalry', cls: 'cavalry', hp: 135, dmg: 14, armor: 1, speed: 6.0, range: 1.7, rate: 1.2, sight: 22, cost: { food: 90, gold: 25 }, time: 19, pop: 2, tier: 3, r: .85, vs: { ranged: 1.7, siege: 2, worker: 1.4 }, mounted: true, desc: 'Fast raiders. Hunt archers and siege crews.' }),
   knight: U({ name: 'Heavy knight', cls: 'cavalry', hp: 240, dmg: 25, armor: 4, speed: 5.0, range: 2.1, rate: 1.4, sight: 20, cost: { food: 110, iron: 60, gold: 50 }, time: 28, pop: 3, tier: 4, r: .9, vs: { ranged: 1.5, infantry: 1.2 }, mounted: true, desc: 'Armoured lancers whose first hit is a charge.' }),
-  camel: U({ name: 'Camel rider', cls: 'cavalry', hp: 135, dmg: 14, armor: 1, speed: 5.8, range: 1.7, rate: 1.2, sight: 22, cost: { food: 90, gold: 25 }, time: 19, pop: 2, tier: 3, r: .85, vs: { ranged: 1.6, siege: 1.9, worker: 1.4 }, mounted: true, desc: 'Horses fear camels: enemy riders on horses nearby hit 20% weaker. Hunts archers and siege crews.' }),
-  scimitar: U({ name: 'Curved-sword guard', cls: 'infantry', hp: 210, dmg: 21, armor: 5, speed: 2.9, range: 1.9, rate: 1.3, sight: 18, cost: { food: 90, iron: 50, gold: 60 }, time: 28, pop: 2, tier: 4, r: .55, desc: 'His wide swing also cuts two more enemies beside the first. Protects the king.' }),
+  camel: U({ name: 'Camel rider', cls: 'cavalry', hp: 128, dmg: 14, armor: 1, speed: 5.8, range: 1.7, rate: 1.2, sight: 22, cost: { food: 90, gold: 25 }, time: 19, pop: 2, tier: 3, r: .85, vs: { ranged: 1.6, siege: 1.9, worker: 1.4 }, mounted: true, desc: 'Horses fear camels: enemy riders on horses nearby hit 20% weaker. Hunts archers and siege crews.' }),
+  scimitar: U({ name: 'Scimitar guard', cls: 'infantry', hp: 210, dmg: 20, armor: 5, speed: 2.9, range: 1.9, rate: 1.3, sight: 18, cost: { food: 90, iron: 50, gold: 60 }, time: 28, pop: 2, tier: 4, r: .55, desc: 'His wide swing also cuts two more enemies beside the first. Protects the king.' }),
   ram: U({ name: 'Battering ram', cls: 'siege', hp: 420, dmg: 60, armor: 3, speed: 1.9, range: 1.5, rate: 2.4, sight: 12, cost: { wood: 160, iron: 30 }, time: 30, pop: 3, tier: 4, r: 1.4, vs: { building: 2.4, infantry: .2, cavalry: .2, ranged: .2, pike: .2 }, engine: true, desc: 'Breaks gates and walls. Shrugs off arrows.' }),
   catapult: U({ name: 'Catapult', cls: 'siege', hp: 200, dmg: 48, armor: 1, speed: 1.9, range: 25, rate: 5, sight: 24, cost: { wood: 180, iron: 50, gold: 40 }, time: 36, pop: 3, tier: 4, r: 1.4, proj: 'rock', splash: 2.6, vs: { building: 2.2 }, engine: true, desc: 'Lobs stones over walls into packed troops.' }),
   repeater: U({ name: 'Repeating ballista', cls: 'siege', hp: 190, dmg: 13, armor: 1, speed: 2.2, range: 21, rate: .55, sight: 23, cost: { wood: 170, iron: 70, gold: 30 }, time: 32, pop: 3, tier: 3, r: 1.3, proj: 'bolt', vs: { building: .6, cavalry: 1.3 }, engine: true, desc: 'A field invention that empties a rack of bolts into a charge.' }),
@@ -280,8 +280,13 @@ export const SWAP: Record<string, Record<string, string>> = { crescent: { lightc
 export const FOREIGN = new Set(Object.values(SWAP).flatMap(q => Object.values(q)))
 /** What this kingdom calls up when it trains such a soldier. */
 export const ownKind = (kingdom: string, t: string) => SWAP[kingdom]?.[t] ?? t
+/** A kingdom's own buildings. Each stands in for a common one, with the same price, size and strength, and does one thing differently. */
+export const COURT = { trickle: .32, road: 1.15 }
+export const OWN_BUILDS: Record<string, Record<string, { name: string; desc: string }>> = { crescent: { market: { name: 'Caravan court', desc: 'Trade resources and earn gold. A smaller steady trickle than a market, but every caravan brings home 15% more.' } } }
+/** This kingdom's version of a building. */
+export const ownBuild = (kingdom: string, t: string): BuildDef => { const o = OWN_BUILDS[kingdom]?.[t]; return o ? { ...BUILDS[t], ...o } : BUILDS[t] }
 /** Camels: how near a horse must be to shy, and how much weaker its rider hits. The curved sword: how many more it cuts, how far from the first, and how hard. */
-export const FRIGHT = { near: 8, less: .2 }, SWEEP = { more: 2, near: 2.2, part: .4 }
+export const FRIGHT = { near: 8, less: .2 }, SWEEP = { more: 2, near: 2.2, part: .3 }
 /** Icon and one-line purpose for any unit. */
 export const roleOf = (t: string): [string, string] => { const r = CRAFT_ROLE[t] ?? UROLE[t] ?? UROLE[UNITS[t].cls]; return OWN[t] ? [OWN[t], r[1]] : r }
 /** Spies: seconds in disguise, rest before the next one, how near the hall and how long he must listen, how long the plans help, and how close a scout or a lookout sees through it. */

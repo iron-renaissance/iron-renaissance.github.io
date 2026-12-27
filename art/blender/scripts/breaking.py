@@ -3,7 +3,7 @@ The same impact points grow from stage to stage. a.hits holds the places where f
 from kit import *
 import bmesh, random
 from mathutils.bvhtree import BVHTree
-ROOFS = {'tile', 'slate', 'thatch'}; SKIP = {'terrain', 'grass', 'water', 'leaf', 'leaf2', 'foam', 'smoke', 'smokewhite', 'fire'}
+ROOFS = {'tile', 'slate', 'thatch', 'turf', 'turf2'}; SKIP = {'terrain', 'grass', 'water', 'leaf', 'leaf2', 'foam', 'smoke', 'smokewhite', 'fire'}
 THICK = {'stone', 'stone2', 'cut', 'cut2', 'plaster', 'cobble', 'brick'}
 VIEW = Vector((math.sin(D(45)) * .87, -math.cos(D(45)) * .87, .5)).normalized()
 CLOTH = {'team', 'team2', 'linen', 'white', 'canvas', 'ochre', 'red'} | {n for n, v in MATS.items() if v[3] == 'cloth'}  # on machines only the skin tears, the frame stays

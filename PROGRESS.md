@@ -19,7 +19,7 @@ Local Git on main, no remote. Verified all 55 handoff files against the ZIP befo
 - Type checking, production build and all eight Playwright tests passed. Chrome ran at 1366×768 and 1920×1080. Covered WebGL and resizing, menu controls, keyboard navigation, empty Continue, Survival on Twin Lakes, Conquest on Stone Pass, both loading previews, Save Setup, reload, Continue and Load Game. No browser console errors or uncaught page errors. Reviewed the home and loading screenshots. The initial test used the wrong selector for Main Menu. The corrected test uses the button label.
 - Both local Vite servers started successfully and were stopped. Chrome reported 117,212 bytes transferred by the time the blank canvas appeared in one local production preview. No gameplay, frame-rate, school hardware or network benchmarks yet.
 - Blender was not found on PATH or in the standard application folders. No asset work, uploads, publishing or ForgeGUI usage.
-- Paused for Ruben's review before any gameplay work.
+- Paused for the owner's review before any gameplay work.
 
 #### Local commands
 
@@ -191,3 +191,11 @@ $BL -b --factory-startup -P pack.py           # Writes game/public/art
 - `seaway` finds the way in, `fleet` buys ships with part of the wave's points, `launch` puts soldiers aboard, `armada` runs them. Ships do not count as enemies left, so a town without ships can always finish a wave.
 - Old fault mended for both sides: soldiers of a ship sunk far from land stayed "aboard" for ever. Now they drown; a King always reaches the shore.
 - `tests/sim/play.ts` can play Survival again.
+
+### December 27, 2026 — Zahran finished, tutorial starts by itself
+
+- **Tutorial:** the first visit opens the first lesson at once. "Skip tutorial" is on every step and leads to a choice of Conquest, playing on, or the main menu. The browser remembers the visit (`irMet`), so it happens once. Anybody who already has settings or saves is not new. How to Play still starts it.
+- **Zahran:** camel rider (in place of the light cavalry), scimitar guard (in place of the royal guard) and caravan court (in place of the market). Same price as what they replace. The court earns less by itself and 15% more from each caravan: about even with one caravan, 8% better with two.
+- The guard was called "Curved-sword guard"; that did not fit its button. Zahran's green is calmer, like worn cloth.
+- The Dictionary names each kingdom's own soldiers and buildings.
+- Commands: `node tests/sim/rules.ts`; `GAME_URL=... npx playwright test`; art: `sprites.py -- realm:<letter>` then `pack.py -- <set>` and `art/ui/halls.py`.

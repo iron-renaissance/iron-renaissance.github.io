@@ -137,7 +137,7 @@ def builds():
     ground_sheet('b_mill', [(f'windmill{i}.azure', 'windmill', 0, 1 + i * 4) for i in range(1, 6)], ppm=HOUSE, maxw=HW)
 PH = (('build0', 's1'), ('build1', 's2'), ('build2', 's3'), ('build3', 's4'), ('ruin', 's0'), ('wreck', 'sx'))
 B_NEW = dict(camp='forester_camp', treehouse='treehouse', works='workshop_mill', cathedral='domed_cathedral', guildhall='guildhall', lodge='outpost', keep='fortress', guardhq='royal_guard_hq', hillcastle='hill_castle', orchard='orchard_plot', dock='fishing_docks', smelter='smelter', training='training_grounds', tunnel='tunnel_mouth', residence='residential_block', quarters='military_quarters', forge='royal_forge', platform='archer_platform', cauldron='oil_cauldron', alchemist='alchemist', observatory='observatory', lighthouse='lighthouse', university='royal_academy')
-Z_NEW = dict(zh1='z_house', zh3='z_house2', ztc1='z_hall1', ztc2='z_hall2', ztc3='z_hall3', ztc4='z_hall4', ztc5='z_hall5')  # Zahran's own houses and halls
+Z_NEW = dict(zh1='z_house', zh3='z_house2', ztc1='z_hall1', ztc2='z_hall2', ztc3='z_hall3', ztc4='z_hall4', ztc5='z_hall5', zmarket='z_market')  # Zahran's own houses and halls
 B_NEW.update(Z_NEW)
 B_NEW.update(lootcart='lootcart', caravan='caravan', chest='chest', fortold='fortress__abandoned')
 def supplies():
@@ -147,6 +147,13 @@ def zahran():
     """Zahran's own buildings: finished, then the building stages and the ruin."""
     for k, n in Z_NEW.items(): ground_sheet(f'z_{k}', [(f'{k}.azure', n, 0, 1)], ppm=HOUSE); print('ZAHRAN', k, flush=True)
     for k, n in Z_NEW.items(): ground_sheet(f'z_s_{k}', [(f'{k}.{t}', f'{n}__{s}', 0, 1) for s, t in PH], ppm=PPM * .7); print('ZAHRAN stages', k, flush=True)
+REALMS = dict(s='solmere', a='astravale', n='norhald', j='jinhai', v='valmora')  # every kingdom's own houses and halls
+def realm(q, only=None):
+    """Finished buildings, then the building stages and the ruin. Sheets already drawn are kept."""
+    own = {f'{q}{k}': f'{q}_{n}' for k, n in dict(h1='house', h3='house2', tc1='hall1', tc2='hall2', tc3='hall3', tc4='hall4', tc5='hall5').items()} if q != 'z' else Z_NEW
+    for k, n in own.items():
+        if only and k not in only: continue
+        pre = 'z' if q == 'z' else 'k' + q; ground_sheet(f'{pre}_{k}', [(f'{k}.azure', n, 0, 1)], ppm=HOUSE); ground_sheet(f'{pre}_s_{k}', [(f'{k}.{t}', f'{n}__{s}', 0, 1) for s, t in PH], ppm=PPM * .7); print('REALM', k, flush=True)
 def phases(only=None):
     """Four construction phases, the ruin, and the wreck of an unfinished site, for every building."""
     st = {**B_AZ, **B_NEW}
@@ -433,6 +440,7 @@ if __name__ == '__main__':
             elif job.startswith('unit:'): k = job[5:]; unit_sheet(k, {**UNITS, **BOSSES, **SPECIAL}[k])
             elif job.startswith('wall:'): wall(job[5:])
             elif job.startswith('build:'): k = job[6:]; ground_sheet(f'b_{F}_try_{k}', [(f'{k}.{F}', {**B_AZ, **B_NEW}[k], 0, 1)], ppm=HOUSE)  # one building, for a quick look
+            elif job.startswith('realm:'): realm(*(lambda q: (q[0], q[1].split(',') if len(q) > 1 else None))(job[6:].split(':')))
             elif job.startswith('phase:'): phases(job[6:].split(','))
             elif job.startswith('rigs:'): rigs(job[5:].split(','))
             elif job.startswith('engine:'): engine(job[7:], ENGINES[job[7:]])

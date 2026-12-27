@@ -1,7 +1,7 @@
 /** Fixed-step battle simulation. All persistent state lives in `World.s` and is plain JSON. */
 import { GENERALS, kingdom, kingdomId, rivalOf } from './rivals.ts'
 import { SKY, skyAt } from './weather.ts'
-import { ADAPT, FRIGHT, ownKind, SWEEP, blend, BOSSES, BUILDS, CARDS, DIFF, folk, GROWS, levelOf, POWERS, RARITY_WEIGHT, RES, SPY, SUPPLY, TAX, TC_SIZE, TECHS, TIER_COST, TIER_TIME, UNITS, WARY, YIELD } from './data.ts'
+import { COURT, OWN_BUILDS, ownBuild, ADAPT, FRIGHT, ownKind, SWEEP, blend, BOSSES, BUILDS, CARDS, DIFF, folk, GROWS, levelOf, POWERS, RARITY_WEIGHT, RES, SPY, SUPPLY, TAX, TC_SIZE, TECHS, TIER_COST, TIER_TIME, UNITS, WARY, YIELD } from './data.ts'
 import type { Cls, Cost, Level, Mods, Res } from './data.ts'
 import { keyOf, PARTS, partsOf, REACH as ROUND, SECRET, spoil } from './craft.ts'
 import { firstTrek, force, newRoad, PACK, STYLES } from './trek.ts'
@@ -187,6 +187,9 @@ export class World {
   // ------------------------------------------------------------ entities
   addNode(k: NodeKind, v: string, x: number, y: number, amt: number) { const n: Node = { id: this.s.nid++, k, v, x, y, amt }; this.s.nodes.push(n); this.nodeId.set(n.id, n); return n }
   /** The soldier this side has in place of the common one. */
+  /** What this side calls a building, and whether it has one of its own. */
+  built(team: number, t: string) { return ownBuild(kingdomId(team ? this.s.setup.rival : this.s.setup.me, team), t) }
+  private court(team: number) { return !!OWN_BUILDS[kingdomId(team ? this.s.setup.rival : this.s.setup.me, team)]?.market }
   kind(team: number, t: string) { return ownKind(kingdomId(team ? this.s.setup.rival : this.s.setup.me, team), t) }
   addUnit(t: string, team: number, x: number, y: number): Unit {
     t = this.kind(team, t)
@@ -793,7 +796,7 @@ export class World {
       if (n.k === 2) [n.x, n.y] = this.sea.near(h.x, h.y, u.team); this.route(u, pt(n.x, n.y), 1); if (this.walk(u) || u.wt > 5) { u.wt = 0; u.path = null; u.rp = 0; if (n.k === 1) { n.k = 2; n.w = 6 } else if (D(h) >= 13) n.k = 0 } return true
     }
     const m = own(['market']), t = this.tc(u.team); if (!m.length || !t) return false; const far = m.sort((a, b) => Math.hypot(b.x - t.x, b.y - t.y) - Math.hypot(a.x - t.x, a.y - t.y))[0], g = n.k % 2 ? t : far
-    this.route(u, this.solid(g), 1.8); if (this.walk(u) || rectDist(u.x, u.y, this.solid(g)) < 2.6) { const c = Math.round((8 + Math.hypot(far.x - t.x, far.y - t.y) * .55) * this.mul(u.team, 'g_gold') * this.gain(u.team)); if (n.k) { this.s.teams[u.team].res.gold += c; this.earn(u, 'gold', c) } n.k++; n.w = 2; u.path = null; u.rp = 0 } else if (u.wt > 5) { u.wt = 0; n.k++ } return true
+    this.route(u, this.solid(g), 1.8); if (this.walk(u) || rectDist(u.x, u.y, this.solid(g)) < 2.6) { const c = Math.round((8 + Math.hypot(far.x - t.x, far.y - t.y) * .55) * (this.court(u.team) ? COURT.road : 1) * this.mul(u.team, 'g_gold') * this.gain(u.team)); if (n.k) { this.s.teams[u.team].res.gold += c; this.earn(u, 'gold', c) } n.k++; n.w = 2; u.path = null; u.rp = 0 } else if (u.wt > 5) { u.wt = 0; n.k++ } return true
   }
   private earn(u: Unit, t: Res, n: number) { if (this.human(u.team)) this.ev.push({ to: u.team, k: 'earn', x: u.x, y: u.y, t, n: Math.round(n) }) }
   /** Idle soldiers nearby come to the aid of whoever is being attacked. */
@@ -920,7 +923,7 @@ u.ph = 'work'; b.wk++; this.bustle(u, b, R)
     if (b.t === 'spikes' && S.tick % 10 === 0) this.around(b.x, b.y, 2.6, u => { if (u.team !== b.team && this.onSpikes(b, u)) { u.slow = 1; this.hurt(u, UNITS[u.t].mounted ? 16 : 5, 0, 'melee', b.team); this.hurtB(b, 3, 1 - b.team) } })
     if (b.t === 'tc') T.res.gold += TAX.hall * T.tier * this.gain(b.team) / 2.5 * DT; else if (b.t === 'house' || b.t === 'residence') T.res.gold += TAX.house * this.gain(b.team) / 2.5 * DT
     if (b.t === 'tc' && this.tech(b.team, 'banking')) T.res.gold += .9 * DT * this.tech(b.team, 'banking'); if (b.t === 'orchard') T.res.food += .55 * this.gain(b.team) * DT * this.mul(b.team, 'g_food'); if (b.t === 'dock') T.res.food += .7 * this.gain(b.team) * DT * this.mul(b.team, 'g_food')
-    if (b.t === 'market') T.res.gold += .45 * this.gain(b.team) * DT * this.mul(b.team, 'g_gold')
+    if (b.t === 'market') T.res.gold += (this.court(b.team) ? COURT.trickle : .45) * this.gain(b.team) * DT * this.mul(b.team, 'g_gold')
     if (b.t === 'cathedral' && S.tick % 40 === 0) for (const u of S.units) if (u.team === b.team && !UNITS[u.t].engine && u.hp < u.max) u.hp = Math.min(u.max, u.hp + 2 * this.mul(b.team, 'heal'))
     if (b.t === 'hospital' && S.tick % 20 === 0) this.around(b.x, b.y, 20, u => { if (u.team === b.team && !UNITS[u.t].engine) u.hp = Math.min(u.max, u.hp + 3 * this.mul(b.team, 'heal') * (1 + .4 * this.tech(b.team, 'surgery'))) })
     if (d.dmg) { const run = this.juice(b); b.cd -= DT * run; if (b.cd <= 0 && run) { let best: Unit | null = null, bs = 1e9; const R = this.range(b.t, b.team) + (b.t === 'tc' ? 3 : 0); this.around(b.x, b.y, R, (u, q) => { if (u.team === b.team || u.mask) return; const v = q / (d.vs?.[UNITS[u.t].cls] ?? 1); if (v < bs) { bs = v; best = u } }); if (best) { const t = best as Unit, n = b.t === 'tc' ? Math.min(4, b.tier!) : 1; for (let i = 0; i < n; i++) this.fire(b.x, b.y, b.t === 'tc' ? 6 : 7, t.x, t.y, d.proj!, d.dmg * (1 + .15 * this.tech(b.team, 'fletching')) * (1 + this.add(b.team, 'fire')), b.team, t.id, 0, (d.splash ?? 0) * this.mul(b.team, 'splash'), d.vs, i * .1); b.cd = d.rate! / this.mul(b.team, 'rate_tower') / (d.hold ? 1 + .12 * Math.min(10, this.load(b.id)) : 1) } else b.cd = .25 } }

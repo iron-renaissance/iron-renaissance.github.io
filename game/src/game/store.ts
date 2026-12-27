@@ -15,6 +15,8 @@ export const readSave = (i: number) => { const s = get<Save | null>('irSave' + i
 /** Battles from before the maps grew cannot be opened any more. They are left where they are. */
 export const oldSaves = () => [0, 1, 2, 3].some(i => { const v = get<Save | null>('irSave' + i, null)?.s?.v as number | undefined; return v !== undefined && v < 2 })
 export const writeSave = (i: number, s: Save) => put('irSave' + i, s)
+/** Has this browser never held anything of the game? Then somebody is here for the first time. Where nothing can be kept, nobody counts as new, or the tutorial would start on every visit. */
+export const newcomer = () => { try { return !Object.keys(localStorage).some(k => k.startsWith('ir')) && put('irMet', 1) } catch { return false } }
 export const dropSave = (i: number) => { try { localStorage.removeItem('irSave' + i) } catch { /* private mode */ } }
 export const latest = () => [0, 1, 2, 3].map(i => ({ i, s: readSave(i) })).filter((q): q is { i: number; s: Save } => !!q.s).sort((a, b) => b.s.when - a.s.when)
 export const records = () => get<Record_[]>('irRecords', [])

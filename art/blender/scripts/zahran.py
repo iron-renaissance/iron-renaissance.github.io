@@ -182,3 +182,36 @@ def _(A):
         [minaret(b, qx * 7.6, 6.2, 16.5, 1.15) for qx in (-1, 1)]; [minaret(b, qx * 7.4, -5.6, 11.5, .9) for qx in (-1, 1)]
     for i in range(3): b.box((0, -9.95 - i * .4, 0), (5.2, .45, .7 - i * .22), 'cut')
     [jar(b, q * 3.3, -10.6) for q in (-1, 1)]; clutter(b, [('bush', -6, -10.9), ('bush', 6, -10.9), ('bush', 11.6, 3), ('crate', 11.6, -3)])
+
+
+def bale(b, x, y, z=.04, k=1.0, mat='linen'):
+    """A roped bundle of cloth."""
+    with b.at((x, y, z), b.r.uniform(-12, 12), k): b.box((0, 0, 0), (.95, .62, .52), mat, ch=.14); [b.box((q * .24, 0, -.01), (.05, .65, .55), 'rope', ch=.1) for q in (-1, 1)]
+
+
+def rug(b, x, y, z, w, d, mat='brown', rot=0):
+    with b.at((x, y, z), rot): b.box((0, 0, 0), (w, d, .03), mat, ch=0); b.box((0, 0, .01), (w * .72, d * .66, .03), 'ochre', ch=0); b.box((0, 0, .02), (w * .5, d * .4, .03), mat, ch=0)
+
+
+@asset('z_market', 'buildings', 'Zahran caravan court')
+def _(A):
+    """An inn for caravans: low arcades round an open yard, a gateway, goods in the shade and camels at rest. Same ground as the market."""
+    from desert import camel
+    b = A.part(); pad(b, 12, 11, 'cobble', .08)
+    block(b, 0, 3.55, 10.4, 2.5, 2.35, beams=False); [block(b, q * 4.25, .15, 1.9, 4.5, 2.35, beams=False) for q in (-1, 1)]; block(b, 0, 3.55, 3.2, 2.5, 1.5, 2.45, beams=False); dome(b, 0, 3.55, 3.95, 1.12, 'slate', .45)
+    [dome(b, q * 4.25, 3.6, 2.45, .72, 'slate', .3) for q in (-1, 1)]; arcade(b, 0, 1.55, 4, 1.42, 1.95, .75)
+    for q in (-1, 1):  # low front walls, and round posts under small domes beside an open gateway
+        b.box((q * 3.4, -3.2, 0), (3.5, .7, 1.35), 'adobe', ch=.08, taper_y=.9, jit=.05); b.box((q * 3.4, -3.2, 1.33), (3.6, .8, .12), 'cut', ch=.03); block(b, q * 1.55, -3.2, 1.05, 1.15, 2.75, beams=False, top=.2); dome(b, q * 1.55, -3.2, 2.85, .48, 'slate', .2); b.banner((q * 1.55, -3.83, 2.6), .5, 1.25)
+        with b.at((q * 4.25, .15, 0)):
+            with b.wall_frame(1 if q > 0 else 3, .95): b.window(-1.1, .9, .5, .85, True, glow=True); b.window(1.1, .9, .5, .85, True)
+        with b.at((q * 4.25, .15, 0)):
+            with b.wall_frame(3 if q > 0 else 1, .92): awning(b, 0, 0, 1.95, 3.4, 1.15, 'ochre' if q > 0 else 'linen')
+    with b.at((0, 3.55, 2.45)):
+        with b.wall_frame(0, 1.25): [b.window(x, .35, .45, .85, True, glow=x == 0) for x in (-.95, 0, .95)]
+    # the well in the middle, goods in the shade, and the money table that makes the trade gold
+    b.lathe((-.3, -.35, .05), [(.75, 0), (.75, .55), (.58, .55), (.58, .15), (.05, .15)], 'cut', 14, smooth=False); b.lathe((-.3, -.35, .36), [(.57, 0), (.02, .01)], 'water', 14); [b.rod((-.3 + q * .68, -.35, .5), (-.3 + q * .68, -.35, 1.7), .05, 'wood') for q in (-1, 1)]; b.rod((-1.08, -.35, 1.68), (.48, -.35, 1.68), .06, 'wood'); b.rod((-.3, -.35, 1.65), (-.3, -.35, .95), .015, 'rope'); b.cyl((-.3, -.35, .75), .13, .22, 'plank', .15, 10)
+    b.box((2.85, .55, .05), (.75, 1.5, .62), 'wood', ch=.03); rug(b, 2.85, .55, .67, .8, 1.3, 'red'); [b.cyl((2.7 + (i % 3) * .14, .2 + (i // 3) * .17, .71), .055, .05 + .05 * (i % 2), 'gold', None, 10) for i in range(9)]; b.rod((2.85, 1.05, .7), (2.85, 1.05, 1.2), .02, 'brass'); b.rod((2.85, .85, 1.18), (2.85, 1.25, 1.18), .015, 'brass'); [b.lathe((2.85, y, .92), [(.02, 0), (.10, .03)], 'brass', 10) for y in (.85, 1.25)]
+    bale(b, -2.95, 1.05); bale(b, -2.9, .35, k=.9, mat='brown'); bale(b, -2.95, .7, .56, .85, 'ochre'); jar(b, -2.7, -.6); jar(b, -3.05, -1.0, k=.8); bale(b, 2.95, -1.2, k=.9); jar(b, 2.6, -1.75, k=.85); rug(b, 1.2, -5.0, .03, 1.5, .95, 'brown', 8); rug(b, -4.6, 2.2, 2.62, 1.2, .8, 'brown'); [b.sack((x, y, .05), .27, 20) for x, y in ((3.6, -4.4), (4.1, -4.2))]; bale(b, 4.9, -4.3, k=.8, mat='brown')
+    bale(b, 1.15, -1.75, k=.85, mat='ochre'); bale(b, 1.25, -1.15, k=.8, mat='brown'); bale(b, 1.2, -1.45, .5, .75, 'red'); jar(b, .45, -2.1, k=.8); jar(b, 1.9, -2.0, k=.95); bale(b, -4.9, -4.55, k=.8, mat='ochre')
+    with b.at((-3.3, -4.75, .02), 78, .86): camel(b)
+    b._bone = None; clutter(b, [('bush', 5.7, 2.6), ('bush', -5.7, 3.4)])

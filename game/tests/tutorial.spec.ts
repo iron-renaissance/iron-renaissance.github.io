@@ -84,3 +84,14 @@ test('popups show in front, a right-click puts a building away, and the King has
   const n = await run<number>(page, `return S.units.length`); await page.locator('[data-a="hire"]').click(); await expect.poll(() => run<number>(page, `return S.units.filter(u => !u.team).length`)).toBeGreaterThan(9); void n; await expect(page.locator('.royal')).toContainText('650')
   const house = page.locator('.side [data-a="site:house"]'); await house.click(); expect(await mode()).toBe('house'); await page.mouse.click(500, 320, { button: 'right' }); expect(await mode()).toBe('none'); await house.click(); expect(await mode()).toBe('house'); await house.click({ button: 'right' }); expect(await mode()).toBe('none'); await house.click(); await house.click(); expect(await mode()).toBe('none')
 })
+
+test.describe('first visit', () => {
+  test.use({ storageState: { cookies: [], origins: [] } })
+  test('somebody new gets the tutorial by itself, can skip it, and does not get it twice', async ({ page }, info) => {
+    test.setTimeout(120_000); await page.goto('/'); await page.waitForFunction(() => (window as any).ir?.battle?.world?.s.time > .2, null, { timeout: 60_000 })
+    await step(page, 'Look around'); const skip = page.locator('.coach .quit'); await expect(skip).toHaveText('Skip tutorial'); await expect(skip).toBeInViewport(); await page.screenshot({ path: info.outputPath('first.png') })
+    await skip.click(); await expect(page.getByRole('heading', { name: 'Tutorial Skipped' })).toBeVisible(); await expect(page.locator('.coach')).toHaveCount(0); await page.screenshot({ path: info.outputPath('skipped.png') })
+    await page.getByRole('button', { name: 'Main menu' }).click(); await expect(page.getByRole('button', { name: 'New Game', exact: true })).toBeVisible({ timeout: 20_000 })
+    await page.reload(); await expect(page.getByRole('button', { name: 'New Game', exact: true })).toBeVisible(); await page.waitForTimeout(1500); expect(await page.evaluate(() => !!(window as any).ir.battle), 'the second visit opens the menu').toBe(false)
+  })
+})

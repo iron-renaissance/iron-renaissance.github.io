@@ -9,7 +9,7 @@ import { kingdom, kingdomId } from './rivals.ts'
 interface Dye { h: number; s: number; v: number; css: string }
 const DYES: Record<string, Dye> = {
   sun: { h: 2, s: 1.28, v: 1.12, css: '#c22a22' },
-  crescent: { h: 148, s: 1.08, v: .84, css: '#1f8a52' },
+  crescent: { h: 146, s: .84, v: .74, css: '#1f8a52' },
   bear: { h: 204, s: .5, v: 1.06, css: '#6f93b3' },
   dragon: { h: 27, s: 1.35, v: 1.42, css: '#e07a1c' },
   phoenix: { h: 279, s: .98, v: 1, css: '#7c38b4' },

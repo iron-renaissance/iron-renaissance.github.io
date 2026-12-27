@@ -35,6 +35,8 @@ Signs: `[x]` done and checked, `[~]` started, `[ ]` not started.
 - [x] Phase 4. Your own machine (B3): every boss in Survival leaves a part; 3 bodies, 4 weapons and 4 extras make 48 machines, six with a secret name. Rule checks "boss parts" and "what the parts do", browser test `machine.spec.ts`, seen in the game from all sides, December 26
 - [x] Phase 5. Spies (C3), daily challenge (D6), medals (D7): built, rule checks and own browser test pass, seen in the game, December 26. Full browser run at both sizes: three real faults found and mended
 
+- [x] The tutorial starts by itself on the first visit, with a Skip tutorial button on every step; it never starts by itself twice (owner's wish, December 27). Browser test "first visit" in `tutorial.spec.ts`
+
 ## B. New rules (each one a switch, off by default)
 - [~] B1. Kingdom powers: switch and six powers work. Battles with sides swapped (`tests/sim/powers.ts`) set each power to 3.4% to 5.4% more soldiers in the field. Left: faster building and training (Solmere, Norhald) cannot be measured there and are a guess
 - [x] B2. Mill power (switch): seen in the game, 7 rule checks
@@ -47,8 +49,8 @@ Signs: `[x]` done and checked, `[~]` started, `[ ]` not started.
 - [x] B9. Old forts (switch): two to four empty fortresses a battle, yours only while people are inside; every hit wounds somebody inside, the last one out or dead loses it. Wrecked wagon, tipped caravan and chest of coins beside each. The computer takes them too. Seen in the game, 10 rule checks, placed on 7 maps
 
 ## C. New people and kingdoms
-- [~] C1. Zahran first, then show the owner. Done and seen in the game: own small house, large house, all five town halls and their half-built stages. Left, in the owner's order (December 26), after E4: icons in the side panel, then camel rider and curved-sword guard, then caravan court
-- [ ] C2. **A big job of its own. Owner, December 26: the buildings come right after C1's caravan court.** Solmere, Astravale, Norhald, Jinhai, Valmora. Same strength, proven by simulated battles
+- [x] C1. Zahran: houses, five town halls, half-built stages, camel rider, scimitar guard, panel pictures and the caravan court. Slim, muted and worn, as the owner asked on December 27. Seen in the game at 1366x768; rule checks "a kingdom's own soldiers", browser test `kingdom.spec.ts`. Next: hear from the owner
+- [~] C2. **A big job of its own. Owner, December 26: the buildings come right after C1's caravan court.** Solmere, Astravale, Norhald, Jinhai, Valmora. Same strength, proven by simulated battles
 - [x] C3. Spies with a timer above the head: an extra rule
 - [x] C4. Decoy King: bought at the town hall from level 2, one at a time; looks like the King to the enemy. Seen in the game, 5 rule checks
 - [ ] C5. Rivals who build ships and walls

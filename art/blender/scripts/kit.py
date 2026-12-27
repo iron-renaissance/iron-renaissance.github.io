@@ -28,6 +28,12 @@ MATS = {
     'cobble':  ((0.24, 0.205, 0.16), .95, 0, 'cobble', 1.0),
     'plaster': ((0.52, 0.44, 0.32), .95, 0, 'noise', 1.3),
     'adobe':   ((0.56, 0.40, 0.235), .95, 0, 'noise', 1.3),
+    'pale':    ((0.47, 0.44, 0.375), .85, 0, 'brick', 1.0),
+    'chalk':   ((0.60, 0.555, 0.465), .95, 0, 'noise', 1.3),
+    'log':     ((0.072, 0.043, 0.025), .85, 0, 'grain', 1),
+    'lacquer': ((0.118, 0.030, 0.021), .55, 0, 'grain', 1),
+    'turf':    ((0.050, 0.060, 0.021), 1, 0, 'noise', 2.2),
+    'turf2':   ((0.098, 0.082, 0.038), 1, 0, 'noise', 2.2),
     'timber':  ((0.085, 0.05, 0.028), .8, 0, 'grain', 1),
     'wood':    ((0.16, 0.093, 0.05), .8, 0, 'grain', 1),
     'plank':   ((0.235, 0.15, 0.085), .8, 0, 'grain', 1),
@@ -61,6 +67,7 @@ MATS = {
     'fur':     ((.56, .50, .40), 1, 0, 'noise', 14),
     'skin':    ((.44, .235, .145), .65, 0, 'noise', 4),
     'skin2':   ((.33, .155, .08), .65, 0, 'noise', 4),
+    'darkhair': ((.030, .018, .012), .8, 0, 'noise', 12),
     'hair':    ((.10, .045, .018), .8, 0, 'noise', 12),
     'hair2':   ((.23, .115, .042), .8, 0, 'noise', 12),
     'greyhair': ((.36, .345, .32), .8, 0, 'noise', 12),
@@ -264,14 +271,14 @@ def material(name):
         out = mul(out, ramp(fine(2.2, (2.2, 2.2, .28)), (.50, .44, .38), (1.12, 1.1, 1.06), .34, .56), .8)
         if pat == 'cloth' or name in ('leather', 'darkleather'):  # wear on clothes: sun-faded shoulders, sweat and road mud around the feet
             sz = N.new('ShaderNodeSeparateXYZ'); L.new(tc, sz.inputs[0]); hz = N.new('ShaderNodeMath'); hz.operation = 'MULTIPLY_ADD'; L.new(fine(9, (1, 1, .5)), hz.inputs[0]); hz.inputs[1].default_value = -.55; L.new(sz.outputs[2], hz.inputs[2]); out = mul(out, ramp(hz.outputs[0], (.44, .34, .25), 1.0, -.22, .24)); out = mul(out, ramp(fine(13, (1, 1, 1)), .66, 1.22, .34, .64))
-        ao = N.new('ShaderNodeAmbientOcclusion'); ao.inputs['Distance'].default_value = .55 if name in MOSSY | {'plaster', 'adobe', 'timber', 'wood', 'plank', 'slate', 'cobble'} else .10; ao.samples = 4
+        ao = N.new('ShaderNodeAmbientOcclusion'); ao.inputs['Distance'].default_value = .55 if name in MOSSY | {'plaster', 'pale', 'chalk', 'log', 'lacquer', 'adobe', 'timber', 'wood', 'plank', 'slate', 'cobble'} else .10; ao.samples = 4
         out = mul(out, ramp(ao.outputs['AO'], (.30, .22, .16), 1.0, .15, .85))
         if name in MOSSY:
             sx = N.new('ShaderNodeSeparateXYZ'); L.new(geo.outputs['Normal'], sx.inputs[0]); m1 = N.new('ShaderNodeMath'); m1.operation = 'MULTIPLY_ADD'
             L.new(sx.outputs[2], m1.inputs[0]); m1.inputs[1].default_value = .16; L.new(fine(1.5, (1, 1, 1)), m1.inputs[2])
             mk = ramp(m1.outputs[0], 0.0, .62, .63, .78); mx = N.new('ShaderNodeMix'); mx.data_type = 'RGBA'; L.new(mk, mx.inputs[0]); cs = [i for i in mx.inputs if i.type == 'RGBA']; L.new(out, cs[0]); cs[1].default_value = (.075, .082, .030, 1)
             out = next(o for o in mx.outputs if o.type == 'RGBA')
-    if name in ('stone', 'stone2', 'cut', 'cut2', 'plaster', 'adobe', 'timber', 'wood', 'plank', 'tile', 'slate', 'thatch', 'cobble'):  # age: big stains, soot runs, bleached patches, mud splashed up from the ground
+    if name in ('stone', 'stone2', 'cut', 'cut2', 'plaster', 'pale', 'chalk', 'log', 'adobe', 'timber', 'wood', 'plank', 'tile', 'slate', 'thatch', 'cobble'):  # age: big stains, soot runs, bleached patches, mud splashed up from the ground
         wp = N.new('ShaderNodeNewGeometry').outputs['Position']; roof = name in ('tile', 'slate', 'thatch')
         def wn(scale, stretch, detail=6):
             mp = N.new('ShaderNodeMapping'); L.new(wp, mp.inputs[0]); mp.inputs['Scale'].default_value = stretch
@@ -287,7 +294,7 @@ def material(name):
     if name in ('skin', 'skin2', 'lip', 'lip2'):
         bs.inputs['Subsurface Weight'].default_value = .22; bs.inputs['Subsurface Radius'].default_value = (.035, .012, .007); bs.inputs['Specular IOR Level'].default_value = .38; bs.inputs['Roughness'].default_value = .48; tc = N.new('ShaderNodeTexCoord').outputs['Object']; n1 = N.new('ShaderNodeTexNoise'); L.new(tc, n1.inputs['Vector']); n1.inputs['Scale'].default_value = 220; n1.inputs['Detail'].default_value = 3; height = n1.outputs[0]
     if name in ('horse', 'horse2', 'horse3', 'camel'): bs.inputs['Roughness'].default_value = .40; bs.inputs['Specular IOR Level'].default_value = .35
-    if name in ('hair', 'hair2', 'greyhair', 'horsehair'): bs.inputs['Roughness'].default_value = .42; bs.inputs['Specular IOR Level'].default_value = .4
+    if name in ('hair', 'darkhair', 'hair2', 'greyhair', 'horsehair'): bs.inputs['Roughness'].default_value = .42; bs.inputs['Specular IOR Level'].default_value = .4
     if height is not None:
         bp = N.new('ShaderNodeBump'); L.new(height, bp.inputs['Height'])
         bp.inputs['Strength'].default_value = {'brick': 1.0, 'cobble': 1.0, 'grain': .6, 'straw': 1.0, 'water': .55, 'ground': .6, 'cloth': .55, 'mail': .9, 'terrain': .8}.get(pat, .3)

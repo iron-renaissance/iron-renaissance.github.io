@@ -124,7 +124,8 @@ if __name__ == '__main__':
     if more: sys.exit()
     import fcntl; gate = open(os.path.join(RAW, 'packing' + ''.join(q.replace(':', '_') for q in sys.argv[-1:] if '--' in sys.argv and len(sys.argv) - sys.argv.index('--') == 2) + '.lock'), 'w'); fcntl.flock(gate, fcntl.LOCK_EX)  # one packer at a time: they share a work folder
     arg = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-    GROUPS = ('ui', 'town', 'azure', 'crimson', 'land', 'works', 'broken', 'people', 'forts', 'zahran', 'ox', 'own', 'rigs', 'torn'); pick = [q for q in arg if q in GROUPS]; go = lambda g: not pick or g in pick  # name groups to pack only those
+    REALMS = dict(court='z_*', solmere='ks_*', astravale='ka_*', norhald='kn_*', jinhai='kj_*', valmora='kv_*')  # a kingdom's own buildings; `court` holds what Zahran got later
+    GROUPS = ('ui', 'town', 'azure', 'crimson', 'land', 'works', 'broken', 'people', 'forts', 'zahran', *REALMS, 'ox', 'own', 'rigs', 'torn'); pick = [q for q in arg if q in GROUPS]; go = lambda g: not pick or g in pick  # name groups to pack only those
     if pick or 'maps' not in arg and 'soil' not in arg and not any(q.startswith('map:') for q in arg):
         if go('ui') and stale('ui', ['pt_*', 'i_res', 'b_*', 's_*']):  # portraits and icons first: small and quick to see
             ui = [(n, shrink(a, 128), 0, 0) for n, a, _, _ in sheets('pt_azure') + sheets('pt_crimson')] + [(n, shrink(a, 72), 0, 0) for n, a, _, _ in sheets('i_res')]
@@ -136,7 +137,7 @@ if __name__ == '__main__':
             if not stale(g, pats): print('SAME', g); continue
             it = [q for p in pats for q in sheets(p, p in ('b_*', 't_*'))]
             if it: pack(it, g, S, (lambda n: '.crimson' in n) if g == 'town' else lambda n: 0)
-        for g, pat in (('forts', 'q_*'), ('zahran', 'z_*'), ('own', 'n_*')):  # sets only some battles need
+        for g, pat in (('forts', 'q_*'), ('zahran', 'z_*'), ('own', 'n_*'), *REALMS.items()):  # sets only some battles need
             if g in pick: it = sheets(pat, True); it and pack(it, g)
         for g, pre in (('rigs', 'r_'), ('torn', 'e2_')):  # one small atlas per boat, wagon or machine (and per broken flyer), fetched when the first one appears
             if g not in pick: continue
