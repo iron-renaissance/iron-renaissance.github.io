@@ -21,7 +21,7 @@ function blue() {
 /** Soldiers who gave up: no order, nobody to fight, more than 70 m from home and on the same spot for a minute. */
 const left = new Map<number, string>(), still = new Map<number, { x: number; y: number; t: number }>()
 /** Where each soldier was last seen getting on, and who came to a halt on the way. */
-const spot = new Map<number, { x: number; y: number; t: number; told?: { who: string; s: number } }>(), halts: { who: string; s: number }[] = [], near = [0, 0], home = [0, 1].map(t => { const b = W.tc(t)!; return [b.x, b.y] }); let watched = 0
+const spot = new Map<number, { x: number; y: number; t: number; told?: { who: string; s: number } }>(), halts: { who: string; s: number }[] = [], near = [0, 0], home = [0, 1].map(t => { const b = W.tc(t); return b ? [b.x, b.y] : W.gates()[0] }) /* in Survival the enemy has no town */; let watched = 0
 function watch() {
   const alive = new Set<number>(), by = [0, 0]
   for (const u of W.s.units) {

@@ -71,7 +71,7 @@ Signs: `[x]` done and checked, `[~]` started, `[ ]` not started.
 - [x] E1. Retreat horn (T): button seen, 3 rule checks
 - [x] E2. Battle graph: seen on the end screen
 - [x] E3. New deposits (switch): seen in the game, two battles, two layouts; 3 rule checks
-- [~] E4. Survival waves: bomber and fire kite seen flying in wave 17; 2 rule checks. Left: ships on water maps
+- [x] E4. Survival waves: bomber and fire kite seen flying in wave 17. Ships on maps with a sea or great lake: boats land soldiers, warships come once you build by the water, all sail away when the soldiers are beaten. A wave with ships costs the enemy the same as one without. 22 rule checks "also come by ship", 8 battles by script, a landing seen in the game, December 26
 
 - [x] E-guide. How to Play explains everything (owner's wish, December 25): 40 lessons in 7 parts, all 162 people, buildings, machines, upgrades, decrees, powers and kingdoms, all extra rules, all keys. Checked by a rule check, so a new thing without a lesson fails the tests
 

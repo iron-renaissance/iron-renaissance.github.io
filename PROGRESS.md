@@ -186,3 +186,8 @@ $BL -b --factory-startup -P pack.py           # Writes game/public/art
 - Wagons are trained before the riders; otherwise the stables were always busy.
 - Old fault found on the way: the computer's ships gathered beside its hall on dry land and jammed the harbour. `reaches()` measures the water a ship can get to; below `FLEET` he only keeps two fishing boats.
 - `u.jam` and `u.slip`: a ship held up for 14 seconds in a narrow channel, still far from her goal, may pass through others of her side. In open water and near the goal hulls still never overlap.
+
+### December 26, 2026: ships in Survival (E4)
+- `seaway` finds the way in, `fleet` buys ships with part of the wave's points, `launch` puts soldiers aboard, `armada` runs them. Ships do not count as enemies left, so a town without ships can always finish a wave.
+- Old fault mended for both sides: soldiers of a ship sunk far from land stayed "aboard" for ever. Now they drown; a King always reaches the shore.
+- `tests/sim/play.ts` can play Survival again.
