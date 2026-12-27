@@ -147,7 +147,7 @@ if __name__ == '__main__':
         if 'ox' in pick:  # story mission 8; standing still is the first step of rolling, so it needs no picture of its own
             it = sheets('o_*'); pack(it, 'ox'); f = os.path.join(OUT, 'ox.json'); d = json.load(open(f)); d['frames'].update({k.replace('.walk0.', '.idle0.'): q for k, q in d['frames'].items() if '.walk0.' in k}); json.dump(d, open(f, 'w'), separators=(',', ':'))
         if go('people'):  # one small atlas per person, fetched by the game when that person first appears
-            index = {}
+            f = os.path.join(OUT, 'people.json'); index = json.load(open(f)) if 'more' in arg and os.path.exists(f) else {}  # people more: add the newly drawn to those already packed
             for j in sorted(glob.glob(os.path.join(RAW, 'u_*.json'))):
                 b = os.path.basename(j)[:-5]; F, k = b[2:].split('_', 1)
                 if stale(b, [b]):

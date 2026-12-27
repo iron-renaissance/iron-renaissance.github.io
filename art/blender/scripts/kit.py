@@ -67,6 +67,8 @@ MATS = {
     'eye':     ((.012, .01, .01), .3, 0, None, 1),
     'horse':   ((0.135, 0.064, 0.031), .7, 0, 'noise', 2),
     'horse2':  ((.50, .47, .43), .7, 0, 'noise', 2),
+    'camel':   ((.27, .150, .060), .8, 0, 'noise', 2),
+    'camelwool': ((.15, .078, .030), .85, 0, 'noise', 2),
     'horse3':  ((.045, .03, .025), .6, 0, 'noise', 2),
     'ox':      ((0.19, 0.085, 0.043), .8, 0, 'noise', 2),
     'hoof':    ((.05, .035, .025), .6, 0, None, 1),
@@ -284,7 +286,7 @@ def material(name):
             if k in bs.inputs: bs.inputs[k].default_value = .12; bs.inputs['Subsurface Radius'].default_value = (.12, .12, .06)
     if name in ('skin', 'skin2', 'lip', 'lip2'):
         bs.inputs['Subsurface Weight'].default_value = .22; bs.inputs['Subsurface Radius'].default_value = (.035, .012, .007); bs.inputs['Specular IOR Level'].default_value = .38; bs.inputs['Roughness'].default_value = .48; tc = N.new('ShaderNodeTexCoord').outputs['Object']; n1 = N.new('ShaderNodeTexNoise'); L.new(tc, n1.inputs['Vector']); n1.inputs['Scale'].default_value = 220; n1.inputs['Detail'].default_value = 3; height = n1.outputs[0]
-    if name in ('horse', 'horse2', 'horse3'): bs.inputs['Roughness'].default_value = .40; bs.inputs['Specular IOR Level'].default_value = .35
+    if name in ('horse', 'horse2', 'horse3', 'camel'): bs.inputs['Roughness'].default_value = .40; bs.inputs['Specular IOR Level'].default_value = .35
     if name in ('hair', 'hair2', 'greyhair', 'horsehair'): bs.inputs['Roughness'].default_value = .42; bs.inputs['Specular IOR Level'].default_value = .4
     if height is not None:
         bp = N.new('ShaderNodeBump'); L.new(height, bp.inputs['Height'])

@@ -49,6 +49,10 @@ def helm(b, kind, mat='steel', trim='brass', feather='team'):
         elif kind == 'visor': b.ball((0, 0, 1.70), (.13, .145, .155), mat, 16, 10, z0=-.7); b.tube([(0, -.10, 1.68), (0, -.21, 1.665)], [.095, .012], mat, 12); b.box((0, -.128, 1.725), (.18, .035, .014), 'eye', ch=0); b.lathe((0, 0, 1.52), [(.13, 0), (.112, .06)], mat, 14); feather and plume(b, feather, 1.84)
         elif kind == 'turban': b.ball((0, .01, 1.77), (.15, .16, .10), mat, 14, 8); [b.torus((0, .01, 1.745 + i * .035), .135 - i * .02, .026, mat, (8 * (-1) ** i, 6, 0), 16) for i in range(3)]; b.ball((0, -.15, 1.79), .022, 'gold', 7, 5)
 
+        elif kind == 'spired':  # a pointed steel cap wound with cloth, mail hanging over the neck
+            b.lathe((0, .004, 1.745), [(.124, 0), (.120, .06), (.092, .125), (.045, .175), (.016, .21), (.010, .29), (.002, .32)], mat, 20, 1, 1.08); b.ball((0, .004, 1.965), .021, 'gold', 9, 6); [b.torus((0, .008, 1.738 + i * .036), .148 - i * .012, .037, trim, (9 * (-1) ** i, 7 - 6 * i, 0), 22) for i in range(3)]; b.ball((0, -.186, 1.775), .026, 'gold', 8, 6)
+            b.surf(lambda u, v: (math.cos(math.pi * (.02 + .96 * u)) * (.118 + .040 * v), .012 + math.sin(math.pi * (.02 + .96 * u)) * (.130 + .040 * v), 1.735 - v * .24), 18, 6, 'mail')
+
 
 def cape(b, mat='team', L=1.0, w=.30, trim='gold'):
     def fn(u, v): a = (u - .5) * (2.5 - .9 * v); r = lerp(.20, w, v) * (1 + .06 * math.sin(u * 22) * v); return Vector((math.sin(a) * r * 1.1, .035 + math.cos(a) * r * .72 + .10 * v * v, 1.48 - v * L))
@@ -77,6 +81,9 @@ def weapon(b, k):
         with b.bone('hand.R'), b.at(HR, (90, 0, 0)): b.ball((0, 0, .055), (.055, .055, .035), 'brass', 10, 5, z0=-.2); b.torus((0, 0, -.01), .062, .007, 'brass', (90, 0, 0), 12, 4)
     elif k == 'sabre':
         with b.bone('hand.R'), b.at(HR, (90, 0, 0)): b.rod((0, 0, -.09), (0, 0, .06), .017, 'leather', seg=6); b.box((0, 0, .06), (.14, .035, .022), 'brass'); b.tube([(0, 0, .07), (.01, 0, .3), (-.035, 0, .55), (-.13, 0, .78)], [.040, .043, .042, .005], 'steel', 6, sy=.28)
+    elif k in ('scimitar', 'greatscimitar'):  # wide and strongly curved, widest near the point
+        g = 1.0 if k == 'scimitar' else 1.42; pts = [(-.012, .07), (.028, .24), (.012, .42), (-.060, .60), (-.175, .74)]; wd = [.030, .036, .046, .056, .004]
+        with b.bone('hand.R'), b.at(HR, (90, 0, 0)): b.rod((0, 0, -.10 * g - (.10 if g > 1 else 0)), (0, 0, .06), .018, 'leather', seg=7); b.ball((0, 0, -.115 * g - (.10 if g > 1 else 0)), .028, 'gold', 8, 6); b.box((0, 0, .055), (.19, .04, .024), 'gold'); b.tube([(x * g, 0, .07 + (z - .07) * g) for x, z in pts], [w * (1.18 if g > 1 else 1) for w in wd], 'steel', 8, sy=.20)
     elif k in ('spear', 'pike', 'halberd', 'lance', 'banner', 'harpoon', 'rammer'):
         up, dn = dict(spear=(1.25, .75), pike=(2.6, 1.0), halberd=(1.15, .8), lance=(2.0, .7), banner=(1.9, .85), harpoon=(1.15, .7), rammer=(1.1, .8))[k]
         with b.bone('hand.R'):
@@ -173,7 +180,7 @@ def human(A, s, b=None, at=(0, 0, 0)):
             with b.bone('spine'): gr = g('girth', 1); b.surf(lambda p, v: (lambda a, z: Vector((math.cos(a) * r_(z) * gr, math.sin(a) * r_(z) * .76 * gr, z)))(-math.pi / 2 + .20 + p * (TAU - .40), lerp(.95, 1.455, v)), 44, 18, g('vest')); [b.tube([(lambda a, z: (math.cos(a) * (r_(z) + .003) * gr, math.sin(a) * (r_(z) + .003) * .76 * gr, z))(-math.pi / 2 + q * .20, lerp(.95, 1.455, k / 10)) for k in range(11)], .006, 'darkleather', 5) for q in (-1, 1)]; [b.beam((-.032, -.150 - .006 * k, 1.10 + k * .055), (.032, -.150 - .006 * k, 1.125 + k * .055), .005, 'linen') for k in range(5)]
         if g('weapon') and not g('armour'):
             with b.bone('spine'): b.tube([(.15, -.04, 1.46), (.05, -.150, 1.32), (-.08, -.142, 1.14), (-.15, -.03, 1.04)], .013, 'leather', 5, sy=1.9); b.tube([(.15, .04, 1.46), (.0, .145, 1.28), (-.15, .03, 1.04)], .013, 'leather', 5, sy=1.9)
-        if g('weapon') in ('sword', 'rapier', 'sabre', 'musket', 'bow', 'longbow', 'crossbow', 'greatsword'):
+        if g('weapon') in ('sword', 'rapier', 'sabre', 'scimitar', 'musket', 'bow', 'longbow', 'crossbow', 'greatsword'):
             with b.bone('hips'): b.tube([(.19, -.06, .98), (.23, .06, .76), (.25, .15, .55)], [.024, .021, .012], 'darkleather', 7); b.torus((.195, -.05, .96), .026, .007, 'brass', (20, 0, 0), 8, 4)
         if g('sash'):
             with b.bone('spine'): b.tube([(.155, -.05, 1.44), (.05, -.165, 1.30), (-.10, -.145, 1.12), (-.155, -.04, 1.03)], .03, g('sash'), 7, sy=1.6); b.tube([(.155, .05, 1.44), (.0, .15, 1.28), (-.155, .04, 1.03)], .03, g('sash'), 7)

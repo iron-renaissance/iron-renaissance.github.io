@@ -4,7 +4,7 @@ Directions: five are rendered (screen S, SW, W, NW, N); the game mirrors the oth
 import sys, os, time, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.dont_write_bytecode = True
 from assets import *; from render import *
-import people, units, nature, buildings, numpy as np
+import people, units, desert, nature, buildings, numpy as np
 buildings.BARE[0] = True
 from terrain import sm, n2
 RAW = os.environ.get('RAW') or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'sprites_raw'); os.makedirs(RAW, exist_ok=True)
@@ -32,6 +32,7 @@ def shoot(sc, name, w, h, ctr, cells, ppm=PPM, clip=6000, spp=SPP):
 AT = dict(melee=(3, 6, 9, 11, 13, 15, 18), polearm=(3, 6, 9, 11, 13, 15, 17), bow=(5, 9, 13, 17, 19, 21, 23), gun=(4, 8, 13, 16, 17, 19, 22), tool=(4, 8, 11, 13, 15, 18, 22), none=(4, 9, 13, 16, 20, 23, 26), load=(4, 9, 13, 16, 20, 23, 26))
 UNITS = dict(villager='villager_m', villagerf='villager_f', farmer='farmer', woodcutter='woodcutter', miner='miner', builder='builder', c_wood='carrier_wood', c_food='carrier_food', c_stone='carrier_stone', c_gold='carrier_gold',
              king='king', militia='militia', spearman='spearman', swordsman='swordsman', heavy='heavy_infantry', guard='royal_guard', archer='archer', crossbow='crossbowman', musketeer='musketeer', forester='forester', medic='medic', scout='scout_foot', shieldman='shield_bearer', pikeman='pikeman', berserker='berserker', champion='champion', longbow='longbowman', handgun='hand_cannoneer', grenadier='grenadier', assassin='assassin', standard='standard_bearer', lightcav='light_cavalry', knight='heavy_knight')
+SPECIAL = dict(camel='camel_rider', scimitar='scimitar_guard')  # one kingdom's own, in place of a common soldier
 BOSSES = dict(siegelord='boss_siege_lord', hordeking='boss_horde_king', emperor='boss_iron_emperor', architect='boss_architect', blackgeneral='boss_black_general')
 
 
@@ -239,15 +240,18 @@ def extra():
 
 def bust(a, n, at):
     """Turn a figure so its face looks into the lens: portraits are taken at eye level, not from the battlefield's height."""
-    mt = REG[n]['kw']['cls'].startswith('mounted'); k = REG[n]['spec']['scale'] if 'spec' in REG[n] else 1; z = 2.36 if mt else 1.69 * k; t = Matrix.Rotation(D(-31), 3, RT) @ Matrix.Rotation(D(16), 3, 'Z'); a.root.rotation_mode = 'XYZ'; a.root.rotation_euler = t.to_euler(); a.root.location = Vector(at) - t @ Vector((0, .1 if mt else 0, z))
+    mt = REG[n]['kw']['cls'].startswith('mounted'); k = REG[n]['spec']['scale'] if 'spec' in REG[n] else 1; z = 2.56 if n == 'camel_rider' else 2.36 if mt else 1.69 * k; t = Matrix.Rotation(D(-31), 3, RT) @ Matrix.Rotation(D(16), 3, 'Z'); a.root.rotation_mode = 'XYZ'; a.root.rotation_euler = t.to_euler(); a.root.location = Vector(at) - t @ Vector((0, .1 if mt else 0, z))
 def fill(sc):
     e = bpy.data.lights.new('Fill', 'SUN'); e.energy = 1.5; e.angle = .6; e.color = (1, .95, .88); o = bpy.data.objects.new('Fill', e); o.rotation_euler = (-VD).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(o)
-def icons():
-    sc = clear(); fill(sc); people.LOD[0] = 1.0; L = {**UNITS, **({} if F != 'crimson' else BOSSES)}; cells = []; ppm = 230; i = 0; cw = .56; rh = 4.0  # rows stand far apart so nobody's legs or pike cross another portrait
+def icons(L=None, sheet='pt', ppm=230):
+    sc = clear(); fill(sc); people.LOD[0] = 1.0; L = L or {**UNITS, **({} if F != 'crimson' else BOSSES)}; cells = []; i = 0; cw = .56; rh = 4.0  # rows stand far apart so nobody's legs or pike cross another portrait
     for key, n in L.items():
         a = make(n); sc.collection.children.link(a.col); bust(a, n, RT * (i % 8 * cw) - UP * (i // 8 * rh) - VD * (i * 40))
         x, y = i % 8 * cw * ppm, i // 8 * rh * ppm; cells.append(dict(n=f'p.{key}.{F}', x=x, y=y, box=[x, y, x + cw * ppm, y + cw * ppm], icon=1)); i += 1
-    rows = math.ceil(i / 8); H_ = (rows - 1) * rh + cw; shoot(sc, f'pt_{F}', 8 * cw * ppm, H_ * ppm, RT * (3.5 * cw) - UP * ((H_ - cw) / 2) - VD * (i * 20), cells, ppm, i * 40 + 600)
+    rows = math.ceil(i / 8); n = min(i, 8); H_ = (rows - 1) * rh + cw; shoot(sc, f'{sheet}_{F}', n * cw * ppm, H_ * ppm, RT * ((n - 1) / 2 * cw) - UP * ((H_ - cw) / 2) - VD * (i * 20), cells, ppm, i * 40 + 600)
+def faces():
+    """Portraits of one kingdom's own soldiers."""
+    icons(SPECIAL, 'pf', 400)
     if F == 'azure': ground_sheet('i_res', [(f'r.{k}', f'resource_{k}', 20, 1) for k in ('food', 'wood', 'stone', 'gold', 'iron')], ppm=150)
 
 
@@ -426,7 +430,7 @@ if __name__ == '__main__':
     for job in sys.argv[sys.argv.index('--') + 1:]:
         try:
             if job.startswith('map:'): battlefield(job[4:])
-            elif job.startswith('unit:'): k = job[5:]; unit_sheet(k, {**UNITS, **BOSSES}[k])
+            elif job.startswith('unit:'): k = job[5:]; unit_sheet(k, {**UNITS, **BOSSES, **SPECIAL}[k])
             elif job.startswith('wall:'): wall(job[5:])
             elif job.startswith('build:'): k = job[6:]; ground_sheet(f'b_{F}_try_{k}', [(f'{k}.{F}', {**B_AZ, **B_NEW}[k], 0, 1)], ppm=HOUSE)  # one building, for a quick look
             elif job.startswith('phase:'): phases(job[6:].split(','))

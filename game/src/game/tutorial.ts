@@ -3,7 +3,7 @@ import type { World } from './sim.ts'
 import type { Hud } from './ui.ts'
 import type { Input } from './input.ts'
 import type { Renderer } from './render.ts'
-import { BUILDS, TIER_COST, TIERS, UNITS } from './data.ts'
+import { BUILDS, FOREIGN, TIER_COST, TIERS, UNITS } from './data.ts'
 import { GUIDE } from './guide.ts'
 
 interface Ctx { W: World; r: Renderer; input: Input; hud: Hud; mem: Record<string, number> }
@@ -16,7 +16,7 @@ export interface Step {
 interface Sight { at: string; name: string; text: string; tab?: string; art?: string }
 export interface Part { name: string; text: string; /** Makes a fresh town ready for this part, for those who jump in here. */ ready?: (c: Ctx) => void; steps: Step[] }
 
-const mine = (W: World, t: string) => W.s.blds.filter(b => !b.team && !b.ruin && b.t === t), built = (W: World, t: string) => mine(W, t).some(b => b.p >= 1), men = (W: World, t: string) => W.s.units.filter(u => !u.team && u.t === t), give = (W: World, r: Partial<Record<string, number>>) => { const T = W.s.teams[0].res as Record<string, number>; for (const k in r) T[k] = Math.max(T[k], r[k]!) }
+const mine = (W: World, t: string) => W.s.blds.filter(b => !b.team && !b.ruin && b.t === t), built = (W: World, t: string) => mine(W, t).some(b => b.p >= 1), men = (W: World, t: string) => W.s.units.filter(u => !u.team && u.t === W.kind(0, t)), give = (W: World, r: Partial<Record<string, number>>) => { const T = W.s.teams[0].res as Record<string, number>; for (const k in r) T[k] = Math.max(T[k], r[k]!) }
 const picked = (c: Ctx, t: string) => c.input.sel.filter(i => c.W.uid.get(i)?.t === t).length, soldiers = (W: World) => W.s.units.filter(u => !u.team && !['villager', 'king'].includes(u.t))
 const plan = (t: string, cat = 'economy') => [`[data-a="place:${t}"]`, `[data-a="cat:${cat}"]`, `[data-a="site:${t}"]`, '[data-a="tab:build"]'], pay = (c: Ctx, t: string) => give(c.W, BUILDS[t].cost)
 /** Puts up a finished building beside the hall if there is none. */
@@ -28,7 +28,7 @@ const train = (t: string, n: number, house: string, title: string, text: string,
 /** Every building and everybody a level opens, in the order of the lists on the right. */
 const things = (L: number): Sight[] => [
   ...Object.entries(BUILDS).filter(([k, b]) => b.tier === L && k !== 'tc').map(([k, b]) => ({ at: `[data-a="site:${k}"]`, name: b.name, text: b.desc, tab: 'build', art: 'b.' + (k === 'house' ? 'house1' : k) })),
-  ...Object.entries(UNITS).filter(([k, u]) => u.tier === L && !u.boss && k !== 'king' && k !== 'spy').map(([k, u]) => ({ at: `[data-a="muster:${k}"]`, name: u.name, text: u.desc, tab: u.naval ? 'ship' : u.fly ? 'air' : u.engine || u.cls === 'transport' ? 'machine' : 'army', art: `p.${k === 'decoy' ? 'king' : k}.azure` })),
+  ...Object.entries(UNITS).filter(([k, u]) => u.tier === L && !u.boss && k !== 'king' && k !== 'spy' && !FOREIGN.has(k)).map(([k, u]) => ({ at: `[data-a="muster:${k}"]`, name: u.name, text: u.desc, tab: u.naval ? 'ship' : u.fly ? 'air' : u.engine || u.cls === 'transport' ? 'machine' : 'army', art: `p.${k === 'decoy' ? 'king' : k}.azure` })),
 ]
 const tour = (L: number): Step => ({ title: `What level ${L} gives you`, text: '', tour: things(L), more: 'Kingdom levels' })
 const reach = (L: number): Step => ({ title: `Reach level ${L}`, text: `Every level opens new buildings and people. It costs goods and coins, and this time I paid. Click the _town hall_, then the _level button_. Here it goes faster than in a real battle.`, more: 'Kingdom levels', mouse: 'left', at: ['[data-a="tier"]'], spot: c => c.input.sel.includes(c.W.tc(0)?.id ?? 0) ? undefined : c.W.tc(0), begin: c => give(c.W, TIER_COST[L - 1]), done: c => c.W.s.teams[0].tier >= L, count: c => { const q = c.W.tc(0)?.q.find(i => i.k === 'tier'); return q ? `${Math.floor(q.p * 100)}%` : '' } })

@@ -1,7 +1,7 @@
 /** Fixed-step battle simulation. All persistent state lives in `World.s` and is plain JSON. */
 import { GENERALS, kingdom, kingdomId, rivalOf } from './rivals.ts'
 import { SKY, skyAt } from './weather.ts'
-import { ADAPT, blend, BOSSES, BUILDS, CARDS, DIFF, folk, GROWS, levelOf, POWERS, RARITY_WEIGHT, RES, SPY, SUPPLY, TAX, TC_SIZE, TECHS, TIER_COST, TIER_TIME, UNITS, WARY, YIELD } from './data.ts'
+import { ADAPT, FRIGHT, ownKind, SWEEP, blend, BOSSES, BUILDS, CARDS, DIFF, folk, GROWS, levelOf, POWERS, RARITY_WEIGHT, RES, SPY, SUPPLY, TAX, TC_SIZE, TECHS, TIER_COST, TIER_TIME, UNITS, WARY, YIELD } from './data.ts'
 import type { Cls, Cost, Level, Mods, Res } from './data.ts'
 import { keyOf, PARTS, partsOf, REACH as ROUND, SECRET, spoil } from './craft.ts'
 import { firstTrek, force, newRoad, PACK, STYLES } from './trek.ts'
@@ -186,7 +186,10 @@ export class World {
 
   // ------------------------------------------------------------ entities
   addNode(k: NodeKind, v: string, x: number, y: number, amt: number) { const n: Node = { id: this.s.nid++, k, v, x, y, amt }; this.s.nodes.push(n); this.nodeId.set(n.id, n); return n }
+  /** The soldier this side has in place of the common one. */
+  kind(team: number, t: string) { return ownKind(kingdomId(team ? this.s.setup.rival : this.s.setup.me, team), t) }
   addUnit(t: string, team: number, x: number, y: number): Unit {
+    t = this.kind(team, t)
     if (!UNITS[t].fly) [x, y] = (UNITS[t].naval ? this.sea : this.grid).near(x, y, team); const u: Unit = { id: this.s.nid++, t, team, x, y, hp: 0, max: 0, dir: this.rnd() * 6.28, o: null, q: [], path: null, pi: 0, cd: 0, an: 'idle', at: this.rnd() * 3, tg: 0, gx: x, gy: y, ph: 'go', car: null, wt: 0, kills: 0, rk: 0, st: 0, hw: -1, ht: 0, rp: 0, slow: 0 }
     if (t === 'villager' && u.id % 2) u.female = true
     if (!['worker', 'royal', 'transport', 'siege'].includes(UNITS[t].cls) && this.has('training', team)) { u.rk = 1; u.kills = 3 }
@@ -745,6 +748,7 @@ export class World {
   }
   private strike(u: Unit) {
     const d = UNITS[u.t], t = this.uid.get(u.ht), b = this.bid.get(u.ht), prey = this.nodeId.get(u.ht); if (prey) { if (prey.dead) return; if (d.proj) this.fire(u.x, u.y, 1.4, prey.x, prey.y, d.proj, d.dmg, u.team, prey.id, u.id, 0, d.vs); else if (Math.hypot(prey.x - u.x, prey.y - u.y) < d.range + 2) this.wound(prey, d.dmg, u.x, u.y, u.team); return } if (!t && !b) return; const T = u.team, S = this.s, g = this.grp(u.t); let dmg = d.dmg * (1 + u.rk * .1) * this.mul(T, 'dmg_' + g) * (1 + .15 * this.tech(T, d.proj ? 'fletching' : 'blades')); if (u.t === 'king') dmg *= this.mul(T, 'king'); if (['ball', 'boulder'].includes(d.proj ?? '') || ['handgun', 'musketeer', 'organgun'].includes(u.t)) dmg *= 1 + .2 * this.tech(T, 'gunpowder'); if (this.s.units.length < 900 && d.cls !== 'siege') { let f = false; this.around(u.x, u.y, 9, o => { if (o.t === 'standard' && o.team === T) f = true }); if (f) dmg *= 1.15 }
+    if (d.cls === 'cavalry' && u.t !== 'camel') { let shy = false; this.around(u.x, u.y, FRIGHT.near, o => { if (o.t === 'camel' && o.team !== T && !o.in) shy = true }); if (shy) dmg *= 1 - FRIGHT.less }
     if (this.led(u, 'chargeTo')) dmg *= 1 + HERO.dmg; if (u.hp < u.max * .3) dmg *= this.mul(T, 'laststand'); if (T === 0 && S.buffs.ambush > S.time) dmg *= 2; const k = this.king(T); if (k && k !== u && Math.hypot(k.x - u.x, k.y - u.y) < (k.banner ? BANNER : 11) * this.mul(T, 'aura')) dmg *= 1 + (k.banner ? .3 : .15) * this.mul(T, 'aura'); if (u.charge) { dmg *= u.charge > 0 ? 1.8 : 1; u.charge = 0 }
     if (u.t === 'fireship' && t && Math.hypot(t.x - u.x, t.y - u.y) > d.splash! - .05) { u.cd = .2; return } // it was pushed out of reach: keep the fire for later
     if (u.t === 'fireship') { const D0 = dmg, R = d.splash!; this.ev.push({ k: 'land', t: 'boulder', x: u.x, y: u.y }, { k: 'land', t: 'ball', x: u.x + 1.5, y: u.y - 1 }); this.around(u.x, u.y, R, (o, q) => { if (o.team !== T) this.hurt(o, D0 * (1 - .5 * q / R), 0, 'blast', T) }); for (const o of [...S.blds]) if (o.team !== T && !o.ruin && rectDist(u.x, u.y, this.solid(o)) < R) this.hurtB(o, D0 * d.vs!.building!, T, u.id); if (this.uid.has(u.id)) this.kill(u); return }
@@ -752,7 +756,7 @@ export class World {
       if (d.proj !== 'rock' && d.proj !== 'boulder') dmg *= 1 + this.add(T, 'fire') * this.air.fire; const n = d.proj === 'arrow' ? 1 + this.add(T, 'multishot') : 1
       for (let i = 0; i < n; i++) this.fire(u.x, u.y, d.engine ? 2 : 1.4, t ? t.x : b!.x, t ? t.y : b!.y, d.proj, dmg, T, u.ht, u.id, (d.splash ?? 0) * this.mul(T, 'splash'), d.vs, i * .12); return
     }
-    if (this.dist(u, u.ht) > d.range + 1.6) return; if (t) { this.hurt(t, dmg * (d.vs?.[UNITS[t.t].cls] ?? 1), u.id, 'melee', T); if (d.mounted && this.add(T, 'thunder')) this.around(t.x, t.y, 2.6, o => { if (o.team !== T && o !== t) this.hurt(o, dmg * .5, u.id, 'melee', T) }) } else this.hurtB(b!, dmg * (d.vs?.building ?? .5), T, u.id); this.ev.push({ k: 'clash', x: u.x, y: u.y, t: u.t })
+    if (this.dist(u, u.ht) > d.range + 1.6) return; if (t) { this.hurt(t, dmg * (d.vs?.[UNITS[t.t].cls] ?? 1), u.id, 'melee', T); if (u.t === 'scimitar') { const by: [Unit, number][] = []; this.around(t.x, t.y, SWEEP.near, (o, q) => { if (o.team !== T && o !== t && !o.in && !UNITS[o.t].fly && !UNITS[o.t].naval) by.push([o, q]) }); for (const [o] of by.sort((p, q) => p[1] - q[1] || p[0].id - q[0].id).slice(0, SWEEP.more)) this.hurt(o, dmg * SWEEP.part, u.id, 'melee', T) } if (d.mounted && this.add(T, 'thunder')) this.around(t.x, t.y, 2.6, o => { if (o.team !== T && o !== t) this.hurt(o, dmg * .5, u.id, 'melee', T) }) } else this.hurtB(b!, dmg * (d.vs?.building ?? .5), T, u.id); this.ev.push({ k: 'clash', x: u.x, y: u.y, t: u.t })
   }
   private fire(x: number, y: number, h: number, tx: number, ty: number, k: string, dmg: number, team: number, tgt: number, src: number, splash: number, vs?: Shot['vs'], delay = 0) {
     const d = Math.hypot(tx - x, ty - y), sp = { arrow: 24, bolt: 32, ball: 60, rock: 15, boulder: 14 }[k] ?? 24; if (splash) { const j = d * .035; tx += (this.rnd() - .5) * 2 * j; ty += (this.rnd() - .5) * 2 * j }

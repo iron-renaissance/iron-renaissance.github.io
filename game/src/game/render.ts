@@ -29,7 +29,7 @@ interface Sheet { files: string[]; keys: [string, number][]; on?: Promise<void>;
 /** Buildings whose whole roof is blue tile, which follows the kingdom. Grey slate elsewhere stays grey. */
 const TILED = new Set(['keep', 'hillcastle', 'guardhq', 'quarters', 'residence', 'tc3', 'tc4', 'tc5'])
 /** Buildings some kingdoms have in their own style: the first letter of the picture's name. */
-const OWN: Record<string, string> = { crescent: 'z' }
+export const OWN: Record<string, string> = { crescent: 'z' }
 /** Soldiers mostly in steel, white or green: a faint ring at their feet in the kingdom's colour shows whose they are. */
 const PALE = new Set(['heavy', 'guard', 'champion', 'medic', 'forester', 'assassin', 'lightcav', 'shieldman', 'spy'])
 /** Pictures without a thread of blue. */
